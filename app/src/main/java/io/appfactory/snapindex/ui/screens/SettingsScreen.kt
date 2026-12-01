@@ -299,6 +299,48 @@ private fun SignedInAccountDetails(
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit,
 ) {
+    SignedInAccountHeader(account = account, syncState = syncState)
+    Text(
+        syncSummaryLine(syncState),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = onSyncNow,
+            enabled = syncState.status != CloudSyncStatus.SYNCING && !isDeleting,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_sync_now"),
+        ) {
+            Icon(Icons.Filled.CloudSync, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+            Text(
+                if (syncState.status == CloudSyncStatus.SYNCING) "Syncing…" else "Sync Now",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        OutlinedButton(
+            onClick = onLogout,
+            enabled = syncState.status != CloudSyncStatus.SYNCING && !isDeleting,
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_logout"),
+        ) {
+            Text("Log Out", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+    TextButton(
+        onClick = onDeleteAccount,
+        enabled = !isDeleting,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_delete_account"),
+    ) {
+        Text(if (isDeleting) "Deleting Account…" else "Delete Account")
+    }
+}
+
+@Composable
+private fun SignedInAccountHeader(
+    account: AccountState.SignedIn,
+    syncState: CloudSyncState,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -342,40 +384,6 @@ private fun SignedInAccountDetails(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-    Text(
-        syncSummaryLine(syncState),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            onClick = onSyncNow,
-            enabled = syncState.status != CloudSyncStatus.SYNCING && !isDeleting,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_sync_now"),
-        ) {
-            Icon(Icons.Filled.CloudSync, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-            Text(
-                if (syncState.status == CloudSyncStatus.SYNCING) "Syncing…" else "Sync Now",
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        OutlinedButton(
-            onClick = onLogout,
-            enabled = syncState.status != CloudSyncStatus.SYNCING && !isDeleting,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_logout"),
-        ) {
-            Text("Log Out", maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-    TextButton(
-        onClick = onDeleteAccount,
-        enabled = !isDeleting,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_delete_account"),
-    ) {
-        Text(if (isDeleting) "Deleting Account…" else "Delete Account")
     }
 }
 

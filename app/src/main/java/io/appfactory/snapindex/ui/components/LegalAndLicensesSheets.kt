@@ -34,11 +34,6 @@ import androidx.compose.ui.unit.dp
 import io.appfactory.snapindex.platform.DistributionInfo
 import io.appfactory.snapindex.ui.theme.StampMonoStyle
 
-enum class LegalDocKind {
-    PRIVACY_POLICY,
-    TERMS_OF_SERVICE,
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LegalDocumentSheet(
