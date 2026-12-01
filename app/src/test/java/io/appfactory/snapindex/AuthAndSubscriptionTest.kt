@@ -1,10 +1,14 @@
 package io.appfactory.snapindex
 
 import android.content.Context
+import android.os.Build
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -293,7 +297,7 @@ class SubscriptionViewModelTest {
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp")
+@Config(qualifiers = "w411dp-h891dp", sdk = [Build.VERSION_CODES.S_V2])
 class SubscriptionScreenUiTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -307,21 +311,25 @@ class SubscriptionScreenUiTest {
             }
             var legalDoc by remember { mutableStateOf<LegalDocKind?>(null) }
             SnapIndexTheme {
-                SubscriptionScreen(
-                    uiState = uiState,
-                    onSelectPlan = { uiState = uiState.copy(selectedPlan = it) },
-                    onUpgrade = { uiState = uiState.copy(statusMessage = "Selected ${uiState.selectedPlan.title}") },
-                    onRestorePurchases = {
-                        restoreClicks++
-                        uiState = uiState.copy(statusMessage = "Checked Google Play purchases")
-                    },
-                    onOpenPrivacy = { legalDoc = LegalDocKind.PRIVACY_POLICY },
-                    onOpenTerms = { legalDoc = LegalDocKind.TERMS_OF_SERVICE },
-                    onBack = {},
-                    onMessage = {},
-                )
-                legalDoc?.let { kind ->
-                    LegalDocumentSheet(kind = kind, onDismiss = { legalDoc = null })
+                Box(modifier = Modifier.fillMaxSize()) {
+                    SubscriptionScreen(
+                        uiState = uiState,
+                        onSelectPlan = { uiState = uiState.copy(selectedPlan = it) },
+                        onUpgrade = {
+                            uiState = uiState.copy(statusMessage = "Selected ${uiState.selectedPlan.title}")
+                        },
+                        onRestorePurchases = {
+                            restoreClicks++
+                            uiState = uiState.copy(statusMessage = "Checked Google Play purchases")
+                        },
+                        onOpenPrivacy = { legalDoc = LegalDocKind.PRIVACY_POLICY },
+                        onOpenTerms = { legalDoc = LegalDocKind.TERMS_OF_SERVICE },
+                        onBack = {},
+                        onMessage = {},
+                    )
+                    legalDoc?.let { kind ->
+                        LegalDocumentSheet(kind = kind, onDismiss = { legalDoc = null })
+                    }
                 }
             }
         }
