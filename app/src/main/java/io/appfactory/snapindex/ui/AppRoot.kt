@@ -157,11 +157,7 @@ private fun AppRootEffects(
 }
 
 @Composable
-private fun AppModals(
-    state: SnapUiState,
-    viewModel: SnapIndexViewModel,
-    container: AppContainer,
-) {
+private fun AppModals(state: SnapUiState, viewModel: SnapIndexViewModel, container: AppContainer) {
     state.selectedCard?.let { card ->
         CardDetailSheet(
             entity = card,
@@ -204,11 +200,7 @@ private fun AppModals(
 }
 
 @Composable
-private fun AuthOverlayHost(
-    state: SnapUiState,
-    viewModel: SnapIndexViewModel,
-    container: AppContainer,
-) {
+private fun AuthOverlayHost(state: SnapUiState, viewModel: SnapIndexViewModel, container: AppContainer) {
     val context = LocalContext.current
     val authVm: AuthViewModel = viewModel(factory = AuthViewModel.Factory(container))
     val authState by authVm.uiState.collectAsState()
@@ -255,10 +247,7 @@ private fun AuthOverlayHost(
 }
 
 @Composable
-private fun SubscriptionOverlayHost(
-    viewModel: SnapIndexViewModel,
-    container: AppContainer,
-) {
+private fun SubscriptionOverlayHost(viewModel: SnapIndexViewModel, container: AppContainer) {
     val subVm: SubscriptionViewModel = viewModel(factory = SubscriptionViewModel.Factory(container))
     val subState by subVm.uiState.collectAsState()
     var legalSheet by rememberSaveable { mutableStateOf<LegalDocKind?>(null) }

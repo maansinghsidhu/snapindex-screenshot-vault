@@ -36,10 +36,7 @@ import io.appfactory.snapindex.ui.theme.StampMonoStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LegalDocumentSheet(
-    kind: LegalDocKind,
-    onDismiss: () -> Unit,
-) {
+fun LegalDocumentSheet(kind: LegalDocKind, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -84,12 +81,7 @@ fun OpenSourceLicensesSheet(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun SheetBody(
-    stamp: String,
-    title: String,
-    sections: List<Pair<String, String>>,
-    onDismiss: () -> Unit,
-) {
+private fun SheetBody(stamp: String, title: String, sections: List<Pair<String, String>>, onDismiss: () -> Unit) {
     Column(
         modifier =
         Modifier

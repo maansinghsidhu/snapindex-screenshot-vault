@@ -23,10 +23,7 @@ import io.appfactory.snapindex.BuildConfig
 import io.appfactory.snapindex.platform.DistributionInfo
 
 @Composable
-fun LogoutConfirmDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun LogoutConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.semantics { testTagsAsResourceId = true },
@@ -51,10 +48,7 @@ fun LogoutConfirmDialog(
 }
 
 @Composable
-fun DeleteAccountStepOneDialog(
-    onContinue: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun DeleteAccountStepOneDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.semantics { testTagsAsResourceId = true },
@@ -90,11 +84,7 @@ fun DeleteAccountStepOneDialog(
 }
 
 @Composable
-fun DeleteAccountStepTwoDialog(
-    email: String,
-    onConfirmDelete: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun DeleteAccountStepTwoDialog(email: String, onConfirmDelete: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.semantics { testTagsAsResourceId = true },
@@ -124,10 +114,7 @@ fun DeleteAccountStepTwoDialog(
 }
 
 @Composable
-fun ClearCacheConfirmDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun ClearCacheConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.semantics { testTagsAsResourceId = true },

@@ -123,10 +123,7 @@ class PlatformAccountAuthRepository(
         }
     }
 
-    override suspend fun signInWithEmail(
-        email: String,
-        password: String,
-    ): Result<AccountState.SignedIn> {
+    override suspend fun signInWithEmail(email: String, password: String): Result<AccountState.SignedIn> {
         val cleanEmail = email.trim()
         val validationError = validateCredentials(cleanEmail, password, requireLength = false)
         return when {
@@ -266,9 +263,7 @@ class PlatformAccountAuthRepository(
         _accountState.value = AccountState.SignedOut
     }
 
-    override suspend fun deleteAccount(
-        beforeAuthDelete: suspend (uid: String) -> Result<Unit>,
-    ): DeleteAccountResult {
+    override suspend fun deleteAccount(beforeAuthDelete: suspend (uid: String) -> Result<Unit>): DeleteAccountResult {
         if (!isLiveFirebaseReady()) {
             return deletePreviewAccount(beforeAuthDelete)
         }
@@ -347,31 +342,26 @@ class PlatformAccountAuthRepository(
         }
     }
 
-    private suspend fun runLiveGoogleSignIn(
-        activity: Activity,
-        clientId: String,
-    ): Result<AccountState.SignedIn> = executeAuth {
-        val googleCred = requestGoogleTokenCredential(activity, clientId)
-        val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
-        val authResult = PlayFirebaseEnv.awaitTask(tenantAuth().signInWithCredential(firebaseCred))
-        val user = authResult.user
-        val signedIn =
-            AccountState.SignedIn(
-                uid = user?.uid ?: "firebase-user",
-                displayName = user?.displayName ?: googleCred.displayName ?: "Google User",
-                email = user?.email ?: googleCred.id,
-                provider = AuthProvider.GOOGLE_FIREBASE,
-                isPreviewSession = false,
-            )
-        lastVerifiedAuthElapsedMs = SystemClock.elapsedRealtime()
-        _accountState.value = signedIn
-        signedIn
-    }
+    private suspend fun runLiveGoogleSignIn(activity: Activity, clientId: String): Result<AccountState.SignedIn> =
+        executeAuth {
+            val googleCred = requestGoogleTokenCredential(activity, clientId)
+            val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
+            val authResult = PlayFirebaseEnv.awaitTask(tenantAuth().signInWithCredential(firebaseCred))
+            val user = authResult.user
+            val signedIn =
+                AccountState.SignedIn(
+                    uid = user?.uid ?: "firebase-user",
+                    displayName = user?.displayName ?: googleCred.displayName ?: "Google User",
+                    email = user?.email ?: googleCred.id,
+                    provider = AuthProvider.GOOGLE_FIREBASE,
+                    isPreviewSession = false,
+                )
+            lastVerifiedAuthElapsedMs = SystemClock.elapsedRealtime()
+            _accountState.value = signedIn
+            signedIn
+        }
 
-    private suspend fun requestGoogleTokenCredential(
-        activity: Activity,
-        clientId: String,
-    ): GoogleIdTokenCredential {
+    private suspend fun requestGoogleTokenCredential(activity: Activity, clientId: String): GoogleIdTokenCredential {
         val googleIdOption =
             GetGoogleIdOption
                 .Builder()
@@ -502,11 +492,7 @@ class PlatformAccountAuthRepository(
         else -> fallback
     }
 
-    private fun validateCredentials(
-        email: String,
-        password: String,
-        requireLength: Boolean,
-    ): String? = when {
+    private fun validateCredentials(email: String, password: String, requireLength: Boolean): String? = when {
         !EMAIL_PATTERN.matches(email) -> "Please enter a valid email address."
         password.isBlank() -> "Please enter your password."
         requireLength && password.length < MIN_PASSWORD_LENGTH -> "Password must be at least 6 characters."

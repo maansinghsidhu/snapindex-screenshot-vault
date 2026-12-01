@@ -189,10 +189,7 @@ class StubAccountAuthRepository(
         }
     }
 
-    override suspend fun signInWithEmail(
-        email: String,
-        password: String,
-    ): Result<AccountState.SignedIn> {
+    override suspend fun signInWithEmail(email: String, password: String): Result<AccountState.SignedIn> {
         val err = failEmailSignIn
         return if (err != null) {
             Result.failure(IllegalStateException(err))
@@ -271,9 +268,7 @@ class StubAccountAuthRepository(
         _accountState.value = AccountState.SignedOut
     }
 
-    override suspend fun deleteAccount(
-        beforeAuthDelete: suspend (uid: String) -> Result<Unit>,
-    ): DeleteAccountResult {
+    override suspend fun deleteAccount(beforeAuthDelete: suspend (uid: String) -> Result<Unit>): DeleteAccountResult {
         val current = _accountState.value as? AccountState.SignedIn
         return when {
             current == null -> DeleteAccountResult.Failure("No signed-in account.")

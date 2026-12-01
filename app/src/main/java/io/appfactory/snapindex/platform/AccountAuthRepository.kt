@@ -33,11 +33,8 @@ data class AuthCapabilities(
 sealed interface DeleteAccountResult {
     data object Success : DeleteAccountResult
 
-    data class RequiresRecentLogin(
-        val provider: AuthProvider,
-        val email: String,
-        val message: String,
-    ) : DeleteAccountResult
+    data class RequiresRecentLogin(val provider: AuthProvider, val email: String, val message: String) :
+        DeleteAccountResult
 
     data class Failure(val message: String) : DeleteAccountResult
 }
@@ -52,10 +49,7 @@ interface AccountAuthRepository {
 
     suspend fun signInWithGoogle(activityContext: Context): Result<AccountState.SignedIn>
 
-    suspend fun signInWithEmail(
-        email: String,
-        password: String,
-    ): Result<AccountState.SignedIn>
+    suspend fun signInWithEmail(email: String, password: String): Result<AccountState.SignedIn>
 
     suspend fun createAccountWithEmail(
         displayName: String,

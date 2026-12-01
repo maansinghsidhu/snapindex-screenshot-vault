@@ -337,10 +337,7 @@ private fun SignedInAccountDetails(
 }
 
 @Composable
-private fun SignedInAccountHeader(
-    account: AccountState.SignedIn,
-    syncState: CloudSyncState,
-) {
+private fun SignedInAccountHeader(account: AccountState.SignedIn, syncState: CloudSyncState) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -388,10 +385,7 @@ private fun SignedInAccountHeader(
 }
 
 @Composable
-private fun PlanPanel(
-    isPro: Boolean,
-    onOpenPlans: () -> Unit,
-) {
+private fun PlanPanel(isPro: Boolean, onOpenPlans: () -> Unit) {
     Panel(
         title = "Subscription & Plan",
         subtitle =
@@ -466,11 +460,7 @@ private fun PreferencesPanel(
 }
 
 @Composable
-private fun TogglePreferenceRow(
-    label: String,
-    checked: Boolean,
-    onChanged: (Boolean) -> Unit,
-) {
+private fun TogglePreferenceRow(label: String, checked: Boolean, onChanged: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
@@ -492,12 +482,7 @@ private fun TogglePreferenceRow(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun IndexingPanel(
-    state: SnapUiState,
-    onGrant: () -> Unit,
-    onReindex: () -> Unit,
-    onDemo: (Boolean) -> Unit,
-) {
+private fun IndexingPanel(state: SnapUiState, onGrant: () -> Unit, onReindex: () -> Unit, onDemo: (Boolean) -> Unit) {
     Panel("Screenshot Indexing", "OCR engine: ${state.engineName}") {
         Text(
             if (state.hasPermission) {
@@ -574,12 +559,7 @@ private fun DataPrivacyPanel(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AboutGrowthPanel(
-    onRate: () -> Unit,
-    onShare: () -> Unit,
-    onFeedback: () -> Unit,
-    onLicenses: () -> Unit,
-) {
+private fun AboutGrowthPanel(onRate: () -> Unit, onShare: () -> Unit, onFeedback: () -> Unit, onLicenses: () -> Unit) {
     Panel(
         title = "About & Growth",
         subtitle = "SnapIndex v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · Apache-2.0 Open Source",
@@ -614,10 +594,7 @@ private fun AboutGrowthPanel(
 }
 
 @Composable
-private fun DeveloperPreviewPanel(
-    isPro: Boolean,
-    onTier: (AppTier) -> Unit,
-) {
+private fun DeveloperPreviewPanel(isPro: Boolean, onTier: (AppTier) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),

@@ -276,10 +276,7 @@ private fun SnapIndexAuthHeroIllustration(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun AuthModeSelector(
-    isCreate: Boolean,
-    onSwitchMode: (Boolean) -> Unit,
-) {
+private fun AuthModeSelector(isCreate: Boolean, onSwitchMode: (Boolean) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = !isCreate,
@@ -297,11 +294,7 @@ private fun AuthModeSelector(
 }
 
 @Composable
-private fun GooglePrimaryButton(
-    isLoading: Boolean,
-    label: String,
-    onClick: () -> Unit,
-) {
+private fun GooglePrimaryButton(isLoading: Boolean, label: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = !isLoading,

@@ -66,11 +66,7 @@ import io.appfactory.snapindex.ui.theme.ElectricIndigo
 import io.appfactory.snapindex.ui.theme.HighlighterMint
 import io.appfactory.snapindex.ui.theme.StampMonoStyle
 
-private data class PlanFeatureRow(
-    val feature: String,
-    val freeIncluded: Boolean,
-    val proIncluded: Boolean = true,
-)
+private data class PlanFeatureRow(val feature: String, val freeIncluded: Boolean, val proIncluded: Boolean = true)
 
 private val snapIndexFeatures =
     listOf(
@@ -327,10 +323,7 @@ private fun FossEditionCard() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlanSelectorSection(
-    selectedPlan: BillingPlan,
-    onSelectPlan: (BillingPlan) -> Unit,
-) {
+private fun PlanSelectorSection(selectedPlan: BillingPlan, onSelectPlan: (BillingPlan) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Choose a Plan", style = MaterialTheme.typography.titleLarge)
         BillingPlan.entries.forEach { plan ->
@@ -450,10 +443,7 @@ private fun PlayPurchaseActions(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LegalFooterLinks(
-    onOpenPrivacy: () -> Unit,
-    onOpenTerms: () -> Unit,
-) {
+private fun LegalFooterLinks(onOpenPrivacy: () -> Unit, onOpenTerms: () -> Unit) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

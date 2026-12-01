@@ -48,11 +48,7 @@ object SnapBackupCodec {
             isLenient = false
         }
 
-    fun encode(
-        cards: List<SnapBackupCard>,
-        exportedAtMs: Long,
-        source: String = "SnapIndex",
-    ): String {
+    fun encode(cards: List<SnapBackupCard>, exportedAtMs: Long, source: String = "SnapIndex"): String {
         val bounded = prioritizeCards(cards).take(MAX_CARDS_IN_BACKUP)
         return json.encodeToString(
             SnapBackupPayload(
@@ -98,10 +94,9 @@ object SnapBackupCodec {
         return payload.copy(cards = cleanCards)
     }
 
-    private fun prioritizeCards(cards: List<SnapBackupCard>): List<SnapBackupCard> =
-        cards.sortedWith(
-            compareBy<SnapBackupCard> { it.isDemo }
-                .thenByDescending { it.pinned }
-                .thenByDescending { it.takenAt },
-        )
+    private fun prioritizeCards(cards: List<SnapBackupCard>): List<SnapBackupCard> = cards.sortedWith(
+        compareBy<SnapBackupCard> { it.isDemo }
+            .thenByDescending { it.pinned }
+            .thenByDescending { it.takenAt },
+    )
 }

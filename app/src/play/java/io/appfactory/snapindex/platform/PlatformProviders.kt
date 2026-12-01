@@ -11,9 +11,6 @@ object PlatformProviders {
 
     fun accountAuth(context: Context): AccountAuthRepository = PlatformAccountAuthRepository(context)
 
-    fun cloudSync(
-        context: Context,
-        repository: ScreenshotRepository,
-        settings: SettingsStore,
-    ): CloudSyncRepository = PlatformCloudSyncRepository(context, repository, settings)
+    fun cloudSync(context: Context, repository: ScreenshotRepository, settings: SettingsStore): CloudSyncRepository =
+        PlatformCloudSyncRepository(context, repository, settings)
 }

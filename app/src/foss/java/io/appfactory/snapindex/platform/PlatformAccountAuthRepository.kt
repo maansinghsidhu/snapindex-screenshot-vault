@@ -25,10 +25,8 @@ class PlatformAccountAuthRepository : AccountAuthRepository {
     override suspend fun signInWithGoogle(activityContext: Context): Result<AccountState.SignedIn> =
         Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
 
-    override suspend fun signInWithEmail(
-        email: String,
-        password: String,
-    ): Result<AccountState.SignedIn> = Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
+    override suspend fun signInWithEmail(email: String, password: String): Result<AccountState.SignedIn> =
+        Result.failure(UnsupportedOperationException(FOSS_DISABLED_MSG))
 
     override suspend fun createAccountWithEmail(
         displayName: String,
@@ -49,9 +47,7 @@ class PlatformAccountAuthRepository : AccountAuthRepository {
         _accountState.value = AccountState.SignedOut
     }
 
-    override suspend fun deleteAccount(
-        beforeAuthDelete: suspend (uid: String) -> Result<Unit>,
-    ): DeleteAccountResult {
+    override suspend fun deleteAccount(beforeAuthDelete: suspend (uid: String) -> Result<Unit>): DeleteAccountResult {
         _accountState.value = AccountState.SignedOut
         return DeleteAccountResult.Success
     }

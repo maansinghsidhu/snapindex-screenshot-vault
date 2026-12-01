@@ -69,22 +69,21 @@ class ScreenshotRepository(
 
     suspend fun allCardsSnapshot(): List<ScreenshotEntity> = withContext(Dispatchers.IO) { dao.allSnapshot() }
 
-    suspend fun importBackupCards(cards: List<SnapBackupCard>): Int =
-        withContext(Dispatchers.IO) {
-            var imported = 0
-            cards.forEach { card ->
-                if (card.key.isNotBlank()) {
-                    val entity = BackupEntityMapper.toEntity(card)
-                    if (dao.insert(entity) != -1L) {
-                        imported++
-                    }
+    suspend fun importBackupCards(cards: List<SnapBackupCard>): Int = withContext(Dispatchers.IO) {
+        var imported = 0
+        cards.forEach { card ->
+            if (card.key.isNotBlank()) {
+                val entity = BackupEntityMapper.toEntity(card)
+                if (dao.insert(entity) != -1L) {
+                    imported++
                 }
             }
-            if (imported > 0) {
-                database?.rebuildFts5(dao.allSnapshot())
-            }
-            imported
         }
+        if (imported > 0) {
+            database?.rebuildFts5(dao.allSnapshot())
+        }
+        imported
+    }
 
     suspend fun byKey(key: String): ScreenshotEntity? = withContext(Dispatchers.IO) { dao.byKey(key) }
 

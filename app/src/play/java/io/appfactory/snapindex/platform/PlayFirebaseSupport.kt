@@ -135,10 +135,7 @@ internal object PlayAuthErrorMapper {
     }
 }
 
-internal class PlayKeyValueStore(
-    private val context: Context,
-    private val useSyncStore: Boolean,
-) {
+internal class PlayKeyValueStore(private val context: Context, private val useSyncStore: Boolean) {
     private val robolectricMemory = ConcurrentHashMap<String, Any>()
 
     suspend fun readSnapshot(): Map<String, Any> = if (PlayFirebaseEnv.isRobolectricHost()) {
