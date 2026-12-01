@@ -230,12 +230,9 @@ class AuthViewModelAndScreenTest {
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
-class SubscriptionViewModelAndScreenTest {
+class SubscriptionViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
-
-    @get:Rule
-    val composeRule = createComposeRule()
 
     private lateinit var db: SnapIndexDatabase
     private lateinit var entitlements: FakeEntitlementRepository
@@ -293,6 +290,13 @@ class SubscriptionViewModelAndScreenTest {
         vm.restorePurchases()
         assertTrue(vm.uiState.value.statusMessage?.contains("Unable to verify purchases") == true)
     }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp")
+class SubscriptionScreenUiTest {
+    @get:Rule
+    val composeRule = createComposeRule()
 
     @Test
     fun subscriptionScreen_playMode_selectsPlansRestoresAndOpensLegalSheets() {
