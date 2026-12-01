@@ -338,7 +338,7 @@ class AppRootUiTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("On-Device Screenshot Processing").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Done").performScrollTo().performClick()
+        composeRule.onNode(hasText("Done") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("On-Device Screenshot Processing").fetchSemanticsNodes().isEmpty()
         }
