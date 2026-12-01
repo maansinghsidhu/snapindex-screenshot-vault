@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SnapIndex</string>
+    <string name="widget_label">SnapIndex pinned card</string>
+    <string name="widget_description">Your pinned boarding pass, QR or coupon with one-tap screenshot search.</string>
+    <string name="tile_label">Index &amp; Pin Latest Screenshot</string>
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search screenshots</string>
+</resources>

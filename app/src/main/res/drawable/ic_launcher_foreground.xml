@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- back card (indigo) -->
+    <path android:fillColor="#4F46E5" android:pathData="M36,30L78,36L74,76L32,70Z" />
+    <!-- front index card -->
+    <path android:fillColor="#FFFFFF" android:pathData="M30,34H72C73.1,34 74,34.9 74,36V72C74,73.1 73.1,74 72,74H30C28.9,74 28,73.1 28,72V36C28,34.9 28.9,34 30,34Z" />
+    <path android:fillColor="#18181B" android:pathData="M34,42H58V46H34Z" />
+    <path android:fillColor="#E7E2D8" android:pathData="M34,52H68V54H34Z" />
+    <path android:fillColor="#E7E2D8" android:pathData="M34,58H68V60H34Z" />
+    <!-- highlighter mint swipe -->
+    <path android:fillColor="#10B981" android:pathData="M34,64H60V70H34Z" />
+</vector>

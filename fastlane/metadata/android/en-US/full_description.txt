@@ -1,0 +1,26 @@
+Search text in screenshots offline with SnapIndex — the fast, open-source Pixel Screenshots alternative built for every Android phone.
+
+Find receipts in screenshots, pull up 2FA codes, grab boarding passes, and search saved chats in milliseconds—without cloud uploads, mandatory sign-up, or multi-GB AI battery drain. SnapIndex acts as a focused screenshot organizer and OCR Android deck, reading only your Screenshots folder so your camera roll stays private and uncluttered.
+
+FREE OFFLINE SCREENSHOT ORGANIZER & OCR
+• Fast Incremental OCR Indexer: Recognizes text and QR codes directly on your device using lightweight local engines with zero internet dependency.
+• Instant Full-Text Search (FTS5): Powered by SQLite FTS5 to find exact words, order numbers, tracking IDs, and snippets across your screenshot deck.
+• Auto-Organized Index Buckets: Automatically files screenshots into Receipts, Codes & Tickets, Chats, Links, Memes, and Other.
+• Actionable Smart Entity Chips: Detects OTPs, promo codes, tracking numbers, Wi-Fi QR codes, URLs, phone numbers, e-mails, and event dates so you can copy, join Wi-Fi, open links, or dial in one tap.
+• Tactile Editorial Index Card Deck: Newsprint light and Press Room dark themes with swipe-to-archive physics, restore/delete controls, and zero-login startup.
+
+NATIVE ANDROID EXTRAS
+• Glance Home-Screen Widget: Pin an active boarding pass, QR ticket, or coupon card right on your home screen alongside a 1-tap screenshot search bar.
+• Quick Settings Tile: Tap "Index & Pin Latest Screenshot" from Quick Settings to index and pin your newest capture immediately.
+• Share Target & App Shortcut: Share single or multiple images from any app straight into SnapIndex, or long-press the app icon to jump into Search screenshots.
+
+ON-DEVICE PRO WORKFLOW TOOLS
+• Semantic Concept Search: Lightweight on-device semantic index finds concepts like "blue sneakers" or "sushi receipt" with clear match-reason marginalia—no multi-GB LLM thermal throttling.
+• Receipt & Expense Extractor + CSV/Markdown Export: Automatically pulls merchant, date, tax, total, and currency from receipt screenshots and exports to CSV or Markdown in one tap.
+• Auto-Expire Smart Purge Rules: Automatically archives transient 2FA codes, delivery tracking, and parking ticket entries after 7 or 30 days while keeping your original images safe.
+• Biometric Private Vault: Lock sensitive financial or ID screenshots behind device biometrics, hiding them from the main deck, search results, widget, and exports.
+
+100% PRIVACY & OPEN SOURCE
+• Offline-First Architecture: Built offline-first with zero INTERNET permission in FOSS builds—your screenshots, OCR text, and search index stay on your device.
+• Zero Ads, Zero Trackers, Zero Sign-Up Wall: No analytics SDKs, no ad networks, and no forced account creation.
+• Open Source (Apache-2.0): Auditable Kotlin & Jetpack Compose codebase with reproducible FOSS builds.

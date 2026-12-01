@@ -1,0 +1,370 @@
+package io.appfactory.snapindex.ui.screens
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.appfactory.snapindex.domain.ScreenshotBucket
+import io.appfactory.snapindex.ui.components.IndexCard
+import io.appfactory.snapindex.ui.components.SwipeToArchive
+import io.appfactory.snapindex.ui.theme.ElectricIndigo
+import io.appfactory.snapindex.ui.theme.HighlighterMint
+import io.appfactory.snapindex.ui.theme.StampMonoStyle
+
+@Composable
+fun DeckScreen(
+    state: SnapUiState,
+    vm: SnapIndexViewModel,
+    searchFocus: FocusRequester,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            vm.refreshPermissionAndIndex()
+        }
+    val imagePermissions = screenshotPermissions()
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 320.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            SearchHeader(state, vm, searchFocus)
+        }
+        if (!state.hasPermission) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                PermissionBanner(
+                    demoEnabled = state.demoEnabled,
+                    onGrant = { permission.launch(imagePermissions) },
+                )
+            }
+        }
+        if (state.indexing.running) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                IndexingBanner(done = state.indexing.done, total = state.indexing.total)
+            }
+        }
+        if (state.cards.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                EmptyDeckCard(
+                    state = state,
+                    onClearFilters = vm::clearFilters,
+                    onEnableDemo = { vm.setDemoDeck(true) },
+                    onGrant = { permission.launch(imagePermissions) },
+                    onReindex = vm::refreshPermissionAndIndex,
+                    onOpenTools = { vm.selectTab(Tab.TOOLS) },
+                )
+            }
+        }
+        itemsIndexed(state.cards, key = { _, e -> e.key }) { index, entity ->
+            SwipeToArchive(onArchive = { vm.archive(entity.key) }) {
+                IndexCard(
+                    entity = entity,
+                    index = index,
+                    isPro = state.isPro,
+                    semanticReasons = state.matchReasons[entity.key].orEmpty(),
+                    onOpen = { vm.openCard(entity) },
+                    onEntity = vm::onEntity,
+                    onPin = { vm.pin(entity.key, !entity.pinned) },
+                    onArchive = { vm.archive(entity.key) },
+                    onVault = { vm.moveToVault(entity.key, true) },
+                )
+            }
+        }
+    }
+}
+
+private fun screenshotPermissions(): Array<String> = when {
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+        arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+        arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+    else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+}
+
+@Composable
+private fun SearchHeader(state: SnapUiState, vm: SnapIndexViewModel, searchFocus: FocusRequester) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = state.query,
+            onValueChange = vm::setQuery,
+            modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
+            singleLine = true,
+            placeholder = {
+                Text(
+                    if (state.semanticMode) {
+                        "Describe it: “blue sneakers”, “sushi receipt”"
+                    } else {
+                        "Search text inside screenshots"
+                    },
+                )
+            },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            trailingIcon = {
+                if (state.query.isNotEmpty()) {
+                    IconButton(onClick = { vm.setQuery("") }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                    }
+                }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            shape = MaterialTheme.shapes.extraLarge,
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                FilterChip(
+                    selected = state.semanticMode && state.isPro,
+                    onClick = vm::toggleSemantic,
+                    label = { Text(if (state.isPro) "Semantic search" else "Semantic search · Pro") },
+                    leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+                )
+            }
+            if (state.semanticMode && state.isPro && state.query.isBlank()) {
+                items(listOf("blue sneakers", "sushi receipt", "boarding gate")) { suggestion ->
+                    AssistChip(
+                        onClick = { vm.setQuery(suggestion) },
+                        label = { Text(suggestion) },
+                    )
+                }
+            }
+        }
+        LazyRow(
+            modifier = Modifier.edgeToEdgeBleed(16.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                FilterChip(
+                    selected = state.bucket == null,
+                    onClick = { vm.selectBucket(null) },
+                    label = { Text("All ${state.allActive.size}") },
+                )
+            }
+            items(ScreenshotBucket.entries.filter { it != ScreenshotBucket.OTHER }) { bucket ->
+                FilterChip(
+                    selected = state.bucket == bucket,
+                    onClick = { vm.selectBucket(if (state.bucket == bucket) null else bucket) },
+                    label = { Text("${bucket.label} ${state.bucketCounts[bucket] ?: 0}") },
+                )
+            }
+        }
+    }
+}
+
+private fun Modifier.edgeToEdgeBleed(horizontalPadding: Dp): Modifier = layout { measurable, constraints ->
+    val bleedPx = horizontalPadding.roundToPx()
+    val widenedWidth =
+        if (constraints.hasBoundedWidth) constraints.maxWidth + bleedPx * 2 else constraints.maxWidth
+    val placeable = measurable.measure(constraints.copy(maxWidth = widenedWidth))
+    layout(constraints.maxWidth, placeable.height) {
+        placeable.placeRelative(-bleedPx, 0)
+    }
+}
+
+@Composable
+private fun IndexingBanner(done: Int, total: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            "Indexing $done / $total screenshots…",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        if (total > 0) {
+            LinearProgressIndicator(
+                progress = { (done.toFloat() / total).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PermissionBanner(demoEnabled: Boolean, onGrant: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                if (demoEnabled) "OFFLINE DEMO DECK ACTIVE" else "SCREENSHOTS ACCESS NEEDED",
+                style = StampMonoStyle,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                "Grant Screenshots access to index your real Screenshots folder — camera roll stays untouched " +
+                    "and nothing leaves your phone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Index my screenshots")
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyDeckCard(
+    state: SnapUiState,
+    onClearFilters: () -> Unit,
+    onEnableDemo: () -> Unit,
+    onGrant: () -> Unit,
+    onReindex: () -> Unit,
+    onOpenTools: () -> Unit,
+) {
+    val hasFilter = state.query.isNotBlank() || state.bucket != null
+    val hasHiddenCards = state.archived.isNotEmpty() || state.vaulted.isNotEmpty()
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            EmptyDeckIllustration(modifier = Modifier.size(64.dp))
+            Text(
+                if (hasFilter) "No matching cards" else "Your index deck is clear",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(
+                emptyDeckBody(state, hasHiddenCards),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(2.dp))
+            EmptyDeckAction(
+                state = state,
+                hasFilter = hasFilter,
+                hasHiddenCards = hasHiddenCards,
+                onClearFilters = onClearFilters,
+                onEnableDemo = onEnableDemo,
+                onGrant = onGrant,
+                onReindex = onReindex,
+                onOpenTools = onOpenTools,
+            )
+        }
+    }
+}
+
+private fun emptyDeckBody(state: SnapUiState, hasHiddenCards: Boolean): String = when {
+    state.query.isNotBlank() -> "No indexed screenshots matched “${state.query}”."
+    state.bucket != null -> "No active cards filed under ${state.bucket.label}."
+    state.hasPermission && hasHiddenCards -> "All indexed cards are filed in Archive or Private Vault."
+    state.hasPermission -> "No screenshots found in your Screenshots folder yet. Take a screenshot or re-index."
+    else -> "Index your Screenshots folder or turn on the interactive demo deck to explore."
+}
+
+@Composable
+private fun EmptyDeckAction(
+    state: SnapUiState,
+    hasFilter: Boolean,
+    hasHiddenCards: Boolean,
+    onClearFilters: () -> Unit,
+    onEnableDemo: () -> Unit,
+    onGrant: () -> Unit,
+    onReindex: () -> Unit,
+    onOpenTools: () -> Unit,
+) {
+    when {
+        hasFilter -> OutlinedButton(onClick = onClearFilters, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Clear filters")
+        }
+        !state.demoEnabled -> Button(onClick = onEnableDemo, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Load demo deck")
+        }
+        !state.hasPermission -> Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Index my screenshots")
+        }
+        hasHiddenCards -> OutlinedButton(onClick = onOpenTools, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Open Tools & Archive")
+        }
+        else -> OutlinedButton(onClick = onReindex, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Re-index screenshots")
+        }
+    }
+}
+
+@Composable
+private fun EmptyDeckIllustration(modifier: Modifier = Modifier) {
+    val rule = MaterialTheme.colorScheme.outlineVariant
+    Canvas(modifier = modifier) {
+        drawRoundRect(
+            color = ElectricIndigo.copy(alpha = 0.16f),
+            topLeft = Offset(size.width * 0.14f, size.height * 0.08f),
+            size = Size(size.width * 0.72f, size.height * 0.72f),
+            cornerRadius = CornerRadius(12f, 12f),
+        )
+        drawRoundRect(
+            color = HighlighterMint.copy(alpha = 0.25f),
+            topLeft = Offset(size.width * 0.08f, size.height * 0.2f),
+            size = Size(size.width * 0.72f, size.height * 0.72f),
+            cornerRadius = CornerRadius(12f, 12f),
+        )
+        drawLine(
+            color = rule,
+            start = Offset(size.width * 0.2f, size.height * 0.45f),
+            end = Offset(size.width * 0.68f, size.height * 0.45f),
+            strokeWidth = 4f,
+        )
+        drawLine(
+            color = rule,
+            start = Offset(size.width * 0.2f, size.height * 0.62f),
+            end = Offset(size.width * 0.56f, size.height * 0.62f),
+            strokeWidth = 4f,
+        )
+    }
+}
