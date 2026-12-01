@@ -10,50 +10,62 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Style
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.appfactory.snapindex.platform.AppTier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.appfactory.snapindex.AppContainer
 import io.appfactory.snapindex.ui.components.CardDetailSheet
+import io.appfactory.snapindex.ui.components.LegalDocKind
+import io.appfactory.snapindex.ui.components.LegalDocumentSheet
+import io.appfactory.snapindex.ui.components.LocalSnapHapticsEnabled
+import io.appfactory.snapindex.ui.components.OpenSourceLicensesSheet
 import io.appfactory.snapindex.ui.components.ProBadge
+import io.appfactory.snapindex.ui.screens.AppOverlay
+import io.appfactory.snapindex.ui.screens.AuthMode
+import io.appfactory.snapindex.ui.screens.AuthScreen
+import io.appfactory.snapindex.ui.screens.AuthViewModel
 import io.appfactory.snapindex.ui.screens.DeckScreen
 import io.appfactory.snapindex.ui.screens.SettingsScreen
 import io.appfactory.snapindex.ui.screens.SnackMessage
 import io.appfactory.snapindex.ui.screens.SnapIndexViewModel
 import io.appfactory.snapindex.ui.screens.SnapUiState
+import io.appfactory.snapindex.ui.screens.SubscriptionScreen
+import io.appfactory.snapindex.ui.screens.SubscriptionViewModel
 import io.appfactory.snapindex.ui.screens.Tab
 import io.appfactory.snapindex.ui.screens.ToolsScreen
 import io.appfactory.snapindex.ui.theme.StampMonoStyle
@@ -63,6 +75,7 @@ private const val EXPANDED_WIDTH_DP = 600
 @Composable
 fun AppRoot(
     viewModel: SnapIndexViewModel,
+    container: AppContainer,
     modifier: Modifier = Modifier,
     focusSearchSignal: Int = 0,
     focusCardSignal: Int = 0,
@@ -83,28 +96,30 @@ fun AppRoot(
         message = state.message,
     )
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = { if (!expanded) SnapBottomBar(state.tab, viewModel::selectTab) },
-    ) { inner ->
-        Row(modifier = Modifier.fillMaxSize().padding(inner)) {
-            if (expanded) SnapNavRail(state.tab, viewModel::selectTab)
-            Column(modifier = Modifier.fillMaxSize()) {
-                Masthead(state, onBadge = { viewModel.showProSheet(true) })
-                val pad = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
-                when (state.tab) {
-                    Tab.DECK -> DeckScreen(state, viewModel, searchFocus, pad)
-                    Tab.TOOLS -> ToolsScreen(state, viewModel, pad)
-                    Tab.SETTINGS -> SettingsScreen(state, viewModel, pad)
+    CompositionLocalProvider(LocalSnapHapticsEnabled provides state.hapticsEnabled) {
+        Scaffold(
+            modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(snackbar) },
+            bottomBar = { if (!expanded) SnapBottomBar(state.tab, viewModel::selectTab) },
+        ) { inner ->
+            Row(modifier = Modifier.fillMaxSize().padding(inner)) {
+                if (expanded) SnapNavRail(state.tab, viewModel::selectTab)
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Masthead(state, onBadge = { viewModel.openOverlay(AppOverlay.SUBSCRIPTION) })
+                    val pad = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
+                    when (state.tab) {
+                        Tab.DECK -> DeckScreen(state, viewModel, searchFocus, pad)
+                        Tab.TOOLS -> ToolsScreen(state, viewModel, pad)
+                        Tab.SETTINGS -> SettingsScreen(state, viewModel, pad)
+                    }
                 }
             }
         }
-    }
 
-    AppModals(state = state, viewModel = viewModel)
+        AppModals(state = state, viewModel = viewModel, container = container)
+    }
 }
 
 @Composable
@@ -141,9 +156,12 @@ private fun AppRootEffects(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppModals(state: SnapUiState, viewModel: SnapIndexViewModel) {
+private fun AppModals(
+    state: SnapUiState,
+    viewModel: SnapIndexViewModel,
+    container: AppContainer,
+) {
     state.selectedCard?.let { card ->
         CardDetailSheet(
             entity = card,
@@ -165,11 +183,102 @@ private fun AppModals(state: SnapUiState, viewModel: SnapIndexViewModel) {
         )
     }
 
-    if (state.showProSheet) {
-        val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { viewModel.showProSheet(false) }, sheetState = sheet) {
-            ProSheetContent(state, viewModel)
+    when (state.overlay) {
+        AppOverlay.AUTH, AppOverlay.REAUTH -> {
+            AuthOverlayHost(state = state, viewModel = viewModel, container = container)
         }
+        AppOverlay.SUBSCRIPTION -> {
+            SubscriptionOverlayHost(viewModel = viewModel, container = container)
+        }
+        AppOverlay.PRIVACY_POLICY -> {
+            LegalDocumentSheet(kind = LegalDocKind.PRIVACY_POLICY, onDismiss = viewModel::closeOverlay)
+        }
+        AppOverlay.TERMS_OF_SERVICE -> {
+            LegalDocumentSheet(kind = LegalDocKind.TERMS_OF_SERVICE, onDismiss = viewModel::closeOverlay)
+        }
+        AppOverlay.LICENSES -> {
+            OpenSourceLicensesSheet(onDismiss = viewModel::closeOverlay)
+        }
+        AppOverlay.NONE -> Unit
+    }
+}
+
+@Composable
+private fun AuthOverlayHost(
+    state: SnapUiState,
+    viewModel: SnapIndexViewModel,
+    container: AppContainer,
+) {
+    val context = LocalContext.current
+    val authVm: AuthViewModel = viewModel(factory = AuthViewModel.Factory(container))
+    val authState by authVm.uiState.collectAsState()
+
+    LaunchedEffect(state.overlay, state.reauthEmail, state.reauthProvider) {
+        if (state.overlay == AppOverlay.REAUTH) {
+            authVm.configureMode(AuthMode.REAUTH, state.reauthEmail, state.reauthProvider)
+        } else if (authState.mode == AuthMode.REAUTH) {
+            authVm.configureMode(AuthMode.SIGN_IN)
+        }
+    }
+    LaunchedEffect(authState.authCompleted) {
+        if (authState.authCompleted) {
+            authVm.consumeCompletion()
+            authVm.resetSession()
+            viewModel.closeOverlay()
+            viewModel.showMessage("Signed in & synced your screenshot index.")
+        }
+    }
+    LaunchedEffect(authState.accountDeletedAfterReauth) {
+        if (authState.accountDeletedAfterReauth) {
+            authVm.consumeCompletion()
+            authVm.resetSession()
+            viewModel.closeOverlay()
+            viewModel.showMessage("Account permanently deleted. Continuing in offline mode.")
+        }
+    }
+
+    AuthScreen(
+        uiState = authState,
+        onContinueWithGoogle = { authVm.continueWithGoogle(context) },
+        onSwitchMode = authVm::switchSignInOrCreate,
+        onDisplayNameChange = authVm::updateDisplayName,
+        onEmailChange = authVm::updateEmail,
+        onPasswordChange = authVm::updatePassword,
+        onTogglePasswordVisibility = authVm::togglePasswordVisibility,
+        onSubmitEmail = authVm::submitEmailForm,
+        onForgotPassword = authVm::sendPasswordReset,
+        onContinueOffline = {
+            authVm.resetSession()
+            viewModel.closeOverlay()
+        },
+    )
+}
+
+@Composable
+private fun SubscriptionOverlayHost(
+    viewModel: SnapIndexViewModel,
+    container: AppContainer,
+) {
+    val subVm: SubscriptionViewModel = viewModel(factory = SubscriptionViewModel.Factory(container))
+    val subState by subVm.uiState.collectAsState()
+    var legalSheet by rememberSaveable { mutableStateOf<LegalDocKind?>(null) }
+
+    SubscriptionScreen(
+        uiState = subState,
+        onSelectPlan = subVm::selectPlan,
+        onUpgrade = subVm::requestUpgrade,
+        onRestorePurchases = subVm::restorePurchases,
+        onOpenPrivacy = { legalSheet = LegalDocKind.PRIVACY_POLICY },
+        onOpenTerms = { legalSheet = LegalDocKind.TERMS_OF_SERVICE },
+        onBack = {
+            subVm.clearStatus()
+            viewModel.closeOverlay()
+        },
+        onMessage = viewModel::showMessage,
+    )
+
+    legalSheet?.let { kind ->
+        LegalDocumentSheet(kind = kind, onDismiss = { legalSheet = null })
     }
 }
 
@@ -181,7 +290,8 @@ private fun SnapBottomBar(current: Tab, onSelect: (Tab) -> Unit) {
                 selected = current == tab,
                 onClick = { onSelect(tab) },
                 icon = { Icon(tab.icon(), contentDescription = null) },
-                label = { Text(tab.title()) },
+                label = { Text(tab.title(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                modifier = Modifier.testTag("nav_${tab.name.lowercase()}"),
             )
         }
     }
@@ -198,7 +308,8 @@ private fun SnapNavRail(current: Tab, onSelect: (Tab) -> Unit) {
                 selected = current == tab,
                 onClick = { onSelect(tab) },
                 icon = { Icon(tab.icon(), contentDescription = null) },
-                label = { Text(tab.title()) },
+                label = { Text(tab.title(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                modifier = Modifier.testTag("nav_${tab.name.lowercase()}"),
             )
         }
     }
@@ -219,6 +330,8 @@ private fun Masthead(state: SnapUiState, onBadge: () -> Unit) {
                     "${state.allActive.size} CARDS$pinSummary · OFFLINE INDEX",
                     style = StampMonoStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             ProBadge(isPro = state.isPro, onClick = onBadge)
@@ -231,49 +344,6 @@ private fun Masthead(state: SnapUiState, onBadge: () -> Unit) {
                 .height(1.dp)
                 .background(MaterialTheme.colorScheme.outlineVariant),
         )
-    }
-}
-
-@Composable
-private fun ProSheetContent(state: SnapUiState, vm: SnapIndexViewModel) {
-    Column(
-        modifier =
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text("SnapIndex Pro preview", style = MaterialTheme.typography.headlineMedium)
-        Text("Free ↔ Pro Preview — flip it any time, nothing is charged.", style = MaterialTheme.typography.bodyMedium)
-        listOf(
-            "Semantic visual + text search (“blue sneakers”, “sushi receipt”)",
-            "Structured receipt & expense extractor → CSV / Markdown",
-            "Auto-expire smart purge (7 or 30 days)",
-            "Biometric-locked private vault",
-        ).forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge) }
-        if (state.isPro) {
-            OutlinedButton(
-                onClick = { vm.setTier(AppTier.FREE) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
-                Text("Switch back to Free")
-            }
-        } else {
-            Button(
-                onClick = { vm.setTier(AppTier.PRO) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
-                Text("Try Pro preview")
-            }
-        }
-        OutlinedButton(
-            onClick = { vm.showProSheet(false) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text("Close")
-        }
     }
 }
 

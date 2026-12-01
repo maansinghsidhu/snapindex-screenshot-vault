@@ -11,6 +11,20 @@ enum class ThemeMode(val label: String) {
     }
 }
 
+enum class ExportFormat(val label: String, val isMarkdown: Boolean) {
+    CSV("CSV", false),
+    MARKDOWN("Markdown", true),
+    ;
+
+    companion object {
+        fun fromName(name: String?): ExportFormat = entries.firstOrNull { it.name == name } ?: CSV
+    }
+}
+
+fun cleanScreenshotTitle(rawName: String): String = rawName
+    .replace(Regex("""\.(png|jpe?g|webp)$""", RegexOption.IGNORE_CASE), "")
+    .ifBlank { rawName }
+
 enum class ScreenshotBucket(val label: String) {
     RECEIPTS("Receipts"),
     CODES_TICKETS("Codes & Tickets"),

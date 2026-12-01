@@ -18,7 +18,7 @@ private val Context.entitlementDataStore by preferencesDataStore(name = "entitle
 
 /**
  * Local DataStore-backed EntitlementRepository for pre-Play-Console builds and FOSS builds.
- * Lets users and QA toggle between FREE and PRO_PREVIEW at runtime with zero billing dependency.
+ * Lets users and QA toggle between FREE and PRO at runtime with zero billing dependency.
  */
 class LocalPreviewEntitlementRepository(
     private val context: Context,
@@ -47,6 +47,11 @@ class LocalPreviewEntitlementRepository(
         val saved = context.entitlementDataStore.data.first()[tierKey]
         val parsed = runCatching { AppTier.valueOf(saved ?: AppTier.FREE.name) }.getOrDefault(AppTier.FREE)
         applyTier(parsed)
+    }
+
+    override suspend fun restorePurchases(): Result<AppTier> {
+        refreshEntitlements()
+        return Result.success(_tier.value)
     }
 
     private fun applyTier(newTier: AppTier) {

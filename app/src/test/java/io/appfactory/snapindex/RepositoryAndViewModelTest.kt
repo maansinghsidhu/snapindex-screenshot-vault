@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
+import io.appfactory.snapindex.data.BackupEntityMapper
 import io.appfactory.snapindex.data.InMemorySettingsStore
 import io.appfactory.snapindex.data.ScreenshotDraft
 import io.appfactory.snapindex.data.ScreenshotIndexer
@@ -25,13 +26,19 @@ import io.appfactory.snapindex.domain.EntityType
 import io.appfactory.snapindex.domain.PurgeRule
 import io.appfactory.snapindex.domain.ScreenshotBucket
 import io.appfactory.snapindex.domain.SmartEntity
+import io.appfactory.snapindex.domain.SnapBackupCard
+import io.appfactory.snapindex.domain.SnapBackupCodec
+import io.appfactory.snapindex.platform.AccountState
 import io.appfactory.snapindex.platform.AppTier
+import io.appfactory.snapindex.platform.AuthProvider
+import io.appfactory.snapindex.platform.CloudSyncStatus
 import io.appfactory.snapindex.platform.EntitlementSource
 import io.appfactory.snapindex.platform.FakeVaultLock
 import io.appfactory.snapindex.platform.LocalPreviewEntitlementRepository
 import io.appfactory.snapindex.platform.NoOpPurgeScheduler
 import io.appfactory.snapindex.platform.RecordingEntityActionHandler
 import io.appfactory.snapindex.platform.ScreenshotRef
+import io.appfactory.snapindex.ui.screens.AppOverlay
 import io.appfactory.snapindex.ui.screens.SnapIndexViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,11 +48,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -53,6 +62,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
+import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
@@ -141,13 +152,13 @@ class ScreenshotRepositoryTest {
     @Test
     fun deleteAndClearArchived_cleanUpOrphanedSharedShotFiles() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val sharedDir = java.io.File(context.cacheDir, "shared_shots_test_${System.nanoTime()}").apply { mkdirs() }
+        val sharedDir = File(context.cacheDir, "shared_shots_test_${System.nanoTime()}").apply { mkdirs() }
         val localRepo = ScreenshotRepository(db.screenshotDao(), db, sharedDir) { nowMs }
         try {
-            val fileDelete = java.io.File(sharedDir, "share_one.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-            val fileArchive = java.io.File(sharedDir, "share_two.jpg").apply { writeBytes(byteArrayOf(4, 5, 6)) }
-            val uriDelete = android.net.Uri.fromFile(fileDelete).toString()
-            val uriArchive = android.net.Uri.fromFile(fileArchive).toString()
+            val fileDelete = File(sharedDir, "share_one.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+            val fileArchive = File(sharedDir, "share_two.jpg").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+            val uriDelete = Uri.fromFile(fileDelete).toString()
+            val uriArchive = Uri.fromFile(fileArchive).toString()
             val entityDelete =
                 localRepo.buildEntity(
                     ScreenshotDraft("share:one", uriDelete, "One", nowMs, "receipt 1", emptyList()),
@@ -180,6 +191,99 @@ class ScreenshotRepositoryTest {
         var callbackInvoked = false
         lock.authenticate { callbackInvoked = true }
         assertTrue(callbackInvoked)
+    }
+
+    @Test
+    fun backupCodec_roundTripBoundedAndRejectsMalformedJson() {
+        val cards =
+            listOf(
+                SnapBackupCard(
+                    key = "ms:101",
+                    uri = "content://shots/101",
+                    name = "Flight ticket",
+                    takenAt = 5_000L,
+                    indexedAt = 6_000L,
+                    ocrText = "Boarding pass Gate B12",
+                    bucket = ScreenshotBucket.CODES_TICKETS.name,
+                    tags = "travel qr",
+                    pinned = true,
+                ),
+                SnapBackupCard(
+                    key = "demo:1",
+                    name = "Demo item",
+                    takenAt = 9_000L,
+                    indexedAt = 9_000L,
+                    ocrText = "Sample demo",
+                    bucket = ScreenshotBucket.OTHER.name,
+                    isDemo = true,
+                ),
+            )
+        val encoded = SnapBackupCodec.encode(cards, exportedAtMs = 12_345L, source = "SnapIndex Test")
+        val decoded = SnapBackupCodec.decode(encoded)
+        assertEquals(1, decoded.schemaVersion)
+        assertEquals(12_345L, decoded.exportedAtMs)
+        assertEquals("SnapIndex Test", decoded.source)
+        assertEquals(listOf("ms:101", "demo:1"), decoded.cards.map { it.key })
+
+        val largeText = "Receipt item line ".repeat(600)
+        val oversizedDeck =
+            (1..80).map { idx ->
+                SnapBackupCard(
+                    key = "bulk:$idx",
+                    name = "Shot $idx",
+                    takenAt = idx.toLong(),
+                    indexedAt = idx.toLong(),
+                    ocrText = largeText,
+                    bucket = ScreenshotBucket.RECEIPTS.name,
+                    pinned = idx == 1,
+                )
+            }
+        val bounded = SnapBackupCodec.encodeBounded(oversizedDeck, exportedAtMs = 99_999L, maxBytes = 480_000)
+        assertTrue(bounded.toByteArray(StandardCharsets.UTF_8).size <= 480_000)
+        val decodedBounded = SnapBackupCodec.decode(bounded)
+        assertTrue(decodedBounded.cards.isNotEmpty())
+        assertEquals("bulk:1", decodedBounded.cards.first().key)
+
+        assertThrows(IllegalArgumentException::class.java) { SnapBackupCodec.decode("") }
+        assertThrows(IllegalArgumentException::class.java) {
+            SnapBackupCodec.decode("""{"schemaVersion":99,"exportedAtMs":1,"cards":[]}""")
+        }
+        assertThrows(SerializationException::class.java) { SnapBackupCodec.decode("{not-valid-json") }
+    }
+
+    @Test
+    fun backupEntityMapper_andImportBackupCards_deduplicateAndSyncFts5() = runBlocking {
+        val original =
+            repo.buildEntity(
+                ScreenshotDraft(
+                    key = "ms:backup-1",
+                    uri = "content://shots/backup-1",
+                    name = "Espresso Invoice",
+                    takenAt = nowMs,
+                    text = "Espresso Roasters Invoice Total $18.50",
+                    visualTags = listOf("receipt", "warm"),
+                ),
+            ).copy(pinned = true)
+        val card = BackupEntityMapper.toBackupCard(original)
+        val mappedBack = BackupEntityMapper.toEntity(card)
+        assertEquals(original.key, mappedBack.key)
+        assertEquals(original.bucket, mappedBack.bucket)
+        assertTrue(mappedBack.pinned)
+        assertTrue(mappedBack.embedding.isNotBlank())
+
+        val archivedPinned = card.copy(key = "ms:backup-2", pinned = true, archived = true, ocrText = "Archived card")
+        val firstImport = repo.importBackupCards(listOf(card, archivedPinned))
+        assertEquals(2, firstImport)
+
+        val secondImport = repo.importBackupCards(listOf(card, archivedPinned))
+        assertEquals(0, secondImport)
+
+        val restoredArchived = repo.byKey("ms:backup-2")
+        assertNotNull(restoredArchived)
+        assertFalse(restoredArchived!!.pinned)
+
+        val searchHits = repo.searchText("Roasters")
+        assertEquals(listOf("ms:backup-1"), searchHits.map { it.key })
     }
 }
 
@@ -283,6 +387,8 @@ class SnapIndexViewModelTest {
     private lateinit var actions: RecordingEntityActionHandler
     private lateinit var purgeScheduler: NoOpPurgeScheduler
     private lateinit var vaultLock: FakeVaultLock
+    private lateinit var auth: StubAccountAuthRepository
+    private lateinit var cloudSync: FakeCloudSyncRepository
     private lateinit var viewModel: SnapIndexViewModel
 
     @Before
@@ -295,13 +401,16 @@ class SnapIndexViewModelTest {
         actions = RecordingEntityActionHandler()
         purgeScheduler = NoOpPurgeScheduler()
         vaultLock = FakeVaultLock()
+        auth = StubAccountAuthRepository()
+        cloudSync = FakeCloudSyncRepository()
         val container =
             AppContainer(
                 data = AppDataDeps(repo, indexer, source, InMemorySettingsStore()),
                 platform =
                 AppPlatformDeps(
                     entitlements = FakeEntitlementRepository(),
-                    auth = StubAccountAuthRepository(),
+                    auth = auth,
+                    cloudSync = cloudSync,
                     actions = actions,
                     vaultLock = vaultLock,
                     purgeScheduler = purgeScheduler,
@@ -346,7 +455,8 @@ class SnapIndexViewModelTest {
         viewModel.consumeMessage()
 
         viewModel.toggleSemantic()
-        assertTrue(viewModel.state.value.showProSheet)
+        assertEquals(AppOverlay.SUBSCRIPTION, viewModel.state.value.overlay)
+        viewModel.closeOverlay()
         viewModel.consumeMessage()
 
         viewModel.state.test {
@@ -379,5 +489,50 @@ class SnapIndexViewModelTest {
                 !it.isPro && !it.vaultUnlocked && !it.semanticMode && it.export == null
             }
         assertFalse(reset.isPro)
+    }
+
+    @Test
+    fun syncNowAndSignOut_syncCloudAndResetMetadata() = runTest {
+        viewModel.syncNow()
+        assertTrue(cloudSync.syncCalls.isEmpty())
+
+        auth.seedSignedIn(uid = "user-42", email = "alex@snapindex.app", provider = AuthProvider.EMAIL_FIREBASE)
+        viewModel.state.first { it.account is AccountState.SignedIn }
+
+        viewModel.syncNow()
+        val synced = viewModel.state.first { it.cloudSync.status == CloudSyncStatus.SYNCED }
+        assertEquals(listOf("user-42"), cloudSync.syncCalls)
+        assertNotNull(synced.message)
+        viewModel.consumeMessage()
+
+        viewModel.signOut()
+        val signedOut = viewModel.state.first { it.account == AccountState.SignedOut }
+        assertEquals(1, cloudSync.resetCount)
+        assertEquals(CloudSyncStatus.IDLE, signedOut.cloudSync.status)
+        assertTrue(signedOut.message?.text?.contains("Signed out") == true)
+    }
+
+    @Test
+    fun deleteAccount_succeedsAndTriggersReauthWithoutWipingCloudDataFirst() = runTest {
+        auth.seedSignedIn(uid = "user-del-1", email = "del@snapindex.app", provider = AuthProvider.EMAIL_FIREBASE)
+        auth.requireRecentLoginForDelete = true
+        viewModel.state.first { it.account is AccountState.SignedIn }
+
+        viewModel.deleteAccount()
+        val reauthState = viewModel.state.first { it.overlay == AppOverlay.REAUTH }
+        assertEquals("del@snapindex.app", reauthState.reauthEmail)
+        assertEquals(AuthProvider.EMAIL_FIREBASE, reauthState.reauthProvider)
+        assertEquals(0, auth.beforeAuthDeleteCallCount)
+        assertTrue(cloudSync.deletedUids.isEmpty())
+        assertTrue(reauthState.account is AccountState.SignedIn)
+
+        auth.requireRecentLoginForDelete = false
+        viewModel.closeOverlay()
+        viewModel.deleteAccount()
+        val deletedState = viewModel.state.first { it.account == AccountState.SignedOut && !it.isDeletingAccount }
+        assertEquals(1, auth.beforeAuthDeleteCallCount)
+        assertEquals(listOf("user-del-1"), cloudSync.deletedUids)
+        assertEquals(CloudSyncStatus.IDLE, deletedState.cloudSync.status)
+        assertTrue(cloudSync.resetCount > 0)
     }
 }

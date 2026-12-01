@@ -51,6 +51,10 @@ private object ThumbnailCache {
     val cache = LruCache<String, ImageBitmap>(THUMB_CACHE_SIZE)
 }
 
+fun clearThumbnailCache() {
+    ThumbnailCache.cache.evictAll()
+}
+
 @Composable
 fun rememberScreenshotBitmap(uriString: String?, maxDim: Int = THUMB_DIM): ImageBitmap? {
     val context = LocalContext.current

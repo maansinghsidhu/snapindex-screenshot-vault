@@ -53,13 +53,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.snapindex.data.ScreenshotEntity
 import io.appfactory.snapindex.domain.ReceiptData
 import io.appfactory.snapindex.domain.ReceiptExtractor
 import io.appfactory.snapindex.domain.SmartEntity
+import io.appfactory.snapindex.domain.cleanScreenshotTitle
 import io.appfactory.snapindex.ui.theme.CodeStyle
 import io.appfactory.snapindex.ui.theme.HighlighterMint
+import io.appfactory.snapindex.ui.theme.Newsreader
 import io.appfactory.snapindex.ui.theme.StampMonoStyle
 import kotlinx.coroutines.delay
 
@@ -223,8 +226,10 @@ private fun DetailHeader(entity: ScreenshotEntity, onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                entity.name.removeSuffix(".png").removeSuffix(".jpg"),
+                cleanScreenshotTitle(entity.name),
                 style = MaterialTheme.typography.headlineSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         IconButton(onClick = onDismiss) {
@@ -233,6 +238,7 @@ private fun DetailHeader(entity: ScreenshotEntity, onDismiss: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReceiptBreakdownCard(receipt: ReceiptData) {
     Card(
@@ -240,10 +246,19 @@ private fun ReceiptBreakdownCard(receipt: ReceiptData) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background),
         border = BorderStroke(1.dp, HighlighterMint.copy(alpha = 0.6f)),
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("EXTRACTED RECEIPT · PRO", style = StampMonoStyle, color = MaterialTheme.colorScheme.tertiary)
-            Text(receipt.merchant, style = MaterialTheme.typography.titleMedium)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                receipt.merchant,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text("Date: ${receipt.date ?: "—"}", style = MaterialTheme.typography.bodySmall)
                 Text("Tax: ${receipt.tax?.toPlainString() ?: "—"}", style = CodeStyle)
                 Text("${receipt.currency} ${receipt.total.toPlainString()}", style = CodeStyle)
@@ -283,7 +298,7 @@ private fun OcrTextSection(text: String, copiedAll: Boolean, onCopyAll: () -> Un
         SelectionContainer {
             Text(
                 text.ifBlank { "No text recognised — indexed by visual concepts." },
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Newsreader),
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -310,7 +325,11 @@ private fun DetailActionsRow(
                     contentDescription = null,
                     modifier = Modifier.padding(end = 6.dp),
                 )
-                Text(if (entity.pinned) "Unpin" else "Pin widget")
+                Text(
+                    if (entity.pinned) "Unpin" else "Pin widget",
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             OutlinedButton(
                 onClick = onVault,
@@ -327,6 +346,8 @@ private fun DetailActionsRow(
                         isPro -> "Move to vault"
                         else -> "Vault · Pro"
                     },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -336,14 +357,14 @@ private fun DetailActionsRow(
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
                 Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                Text("Share OCR")
+                Text("Share OCR", maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onArchiveOrRestore,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
                 Icon(Icons.Filled.Archive, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                Text(if (entity.archived) "Restore" else "Archive")
+                Text(if (entity.archived) "Restore" else "Archive", maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -353,7 +374,7 @@ private fun DetailActionsRow(
 private fun shareCardText(context: Context, entity: ScreenshotEntity): String? {
     val payload =
         buildString {
-            appendLine(entity.name.removeSuffix(".png"))
+            appendLine(cleanScreenshotTitle(entity.name))
             if (entity.ocrText.isNotBlank()) {
                 appendLine()
                 append(entity.ocrText)

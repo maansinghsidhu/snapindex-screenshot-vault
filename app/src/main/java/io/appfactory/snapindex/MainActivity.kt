@@ -65,9 +65,11 @@ class MainActivity : FragmentActivity() {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
             }
+            val container = (application as SnapIndexApp).container
             SnapIndexTheme(darkTheme = darkTheme, paperTint = state.paperTint) {
                 AppRoot(
                     viewModel = viewModel,
+                    container = container,
                     focusSearchSignal = searchSignal,
                     focusCardSignal = focusSignal,
                     focusCardKey = focusKey,

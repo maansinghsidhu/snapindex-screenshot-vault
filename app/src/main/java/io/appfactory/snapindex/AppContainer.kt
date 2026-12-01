@@ -10,6 +10,7 @@ import io.appfactory.snapindex.data.SnapIndexDatabase
 import io.appfactory.snapindex.platform.AccountAuthRepository
 import io.appfactory.snapindex.platform.AndroidEntityActionHandler
 import io.appfactory.snapindex.platform.BiometricVaultLock
+import io.appfactory.snapindex.platform.CloudSyncRepository
 import io.appfactory.snapindex.platform.EntitlementRepository
 import io.appfactory.snapindex.platform.EntityActionHandler
 import io.appfactory.snapindex.platform.LocalPreviewEntitlementRepository
@@ -32,6 +33,7 @@ data class AppDataDeps(
 data class AppPlatformDeps(
     val entitlements: EntitlementRepository,
     val auth: AccountAuthRepository,
+    val cloudSync: CloudSyncRepository,
     val actions: EntityActionHandler,
     val vaultLock: VaultLock,
     val purgeScheduler: PurgeScheduler,
@@ -46,6 +48,7 @@ class AppContainer(private val data: AppDataDeps, private val platform: AppPlatf
     val settings: SettingsStore get() = data.settings
     val entitlements: EntitlementRepository get() = platform.entitlements
     val auth: AccountAuthRepository get() = platform.auth
+    val cloudSync: CloudSyncRepository get() = platform.cloudSync
     val actions: EntityActionHandler get() = platform.actions
     val vaultLock: VaultLock get() = platform.vaultLock
     val purgeScheduler: PurgeScheduler get() = platform.purgeScheduler
@@ -58,6 +61,7 @@ class AppContainer(private val data: AppDataDeps, private val platform: AppPlatf
             val sharedDir = File(app.filesDir, "shared_shots")
             val repository = ScreenshotRepository(db.screenshotDao(), db, sharedShotsDir = sharedDir)
             val source = MediaStoreScreenshotSource(app)
+            val settings = DataStoreSettingsStore(app)
             return AppContainer(
                 data =
                 AppDataDeps(
@@ -70,12 +74,13 @@ class AppContainer(private val data: AppDataDeps, private val platform: AppPlatf
                         PlatformProviders.qrDecoder(app),
                     ),
                     source = source,
-                    settings = DataStoreSettingsStore(app),
+                    settings = settings,
                 ),
                 platform =
                 AppPlatformDeps(
                     entitlements = LocalPreviewEntitlementRepository(app),
                     auth = PlatformProviders.accountAuth(app),
+                    cloudSync = PlatformProviders.cloudSync(app, repository, settings),
                     actions = AndroidEntityActionHandler(app),
                     vaultLock = BiometricVaultLock(app),
                     purgeScheduler = WorkManagerPurgeScheduler(app),

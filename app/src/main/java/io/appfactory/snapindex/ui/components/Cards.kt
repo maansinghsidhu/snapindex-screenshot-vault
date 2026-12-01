@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,11 +83,13 @@ import androidx.compose.ui.unit.dp
 import io.appfactory.snapindex.data.ScreenshotEntity
 import io.appfactory.snapindex.domain.EntityType
 import io.appfactory.snapindex.domain.SmartEntity
+import io.appfactory.snapindex.domain.cleanScreenshotTitle
 import io.appfactory.snapindex.ui.theme.CodeStyle
 import io.appfactory.snapindex.ui.theme.DeepInk
 import io.appfactory.snapindex.ui.theme.ElectricIndigo
 import io.appfactory.snapindex.ui.theme.HighlighterMint
 import io.appfactory.snapindex.ui.theme.MintDeep
+import io.appfactory.snapindex.ui.theme.Newsreader
 import io.appfactory.snapindex.ui.theme.StampMonoStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -98,6 +101,8 @@ private const val RESISTANCE = 0.85f
 private const val COPIED_HOLD_MS = 1500L
 private const val MAX_PILLS = 6
 
+val LocalSnapHapticsEnabled = compositionLocalOf { true }
+
 /** Tactile swipe-to-archive: the card follows the finger, rubber-bands, snaps back or flies off with a haptic. */
 @Composable
 fun SwipeToArchive(onArchive: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -106,6 +111,7 @@ fun SwipeToArchive(onArchive: () -> Unit, modifier: Modifier = Modifier, content
     var crossedThreshold by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val hapticsEnabled = LocalSnapHapticsEnabled.current
     val view = LocalView.current
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -125,7 +131,9 @@ fun SwipeToArchive(onArchive: () -> Unit, modifier: Modifier = Modifier, content
                         val nowCrossed = abs(next) > width * ARCHIVE_THRESHOLD
                         if (nowCrossed && !crossedThreshold) {
                             crossedThreshold = true
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (hapticsEnabled) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
                         } else if (!nowCrossed && crossedThreshold) {
                             crossedThreshold = false
                         }
@@ -134,14 +142,16 @@ fun SwipeToArchive(onArchive: () -> Unit, modifier: Modifier = Modifier, content
                     onDragStopped = {
                         crossedThreshold = false
                         if (abs(offset.value) > width * ARCHIVE_THRESHOLD) {
-                            val confirmConst =
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                                    HapticFeedbackConstants.CONFIRM
-                                } else {
-                                    HapticFeedbackConstants.LONG_PRESS
-                                }
-                            runCatching { view.performHapticFeedback(confirmConst) }
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (hapticsEnabled) {
+                                val confirmConst =
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                        HapticFeedbackConstants.CONFIRM
+                                    } else {
+                                        HapticFeedbackConstants.LONG_PRESS
+                                    }
+                                runCatching { view.performHapticFeedback(confirmConst) }
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            }
                             val target = if (offset.value > 0) width * 1.3f else -width * 1.3f
                             offset.animateTo(target, spring(stiffness = Spring.StiffnessLow))
                             onArchive()
@@ -167,7 +177,7 @@ private fun ArchivePocket(offset: Float, width: Int, modifier: Modifier = Modifi
         modifier =
         modifier
             .clip(MaterialTheme.shapes.large)
-            .background(if (pastThreshold) HighlighterMint else HighlighterMint.copy(alpha = 0.72f)),
+            .background(if (pastThreshold) HighlighterMint else HighlighterMint.copy(alpha = 0.88f)),
         contentAlignment = if (startSide) Alignment.CenterStart else Alignment.CenterEnd,
     ) {
         Row(
@@ -190,6 +200,7 @@ private fun ArchivePocket(offset: Float, width: Int, modifier: Modifier = Modifi
 @Composable
 fun EntityPill(entity: SmartEntity, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current
+    val hapticsEnabled = LocalSnapHapticsEnabled.current
     val view = LocalView.current
     val copyStyle = entity.type.copyStyle
     val inlineCopyMorph = entity.type in setOf(EntityType.OTP, EntityType.PROMO, EntityType.TRACKING)
@@ -223,8 +234,10 @@ fun EntityPill(entity: SmartEntity, onClick: () -> Unit, modifier: Modifier = Mo
             .clip(CircleShape)
             .semantics(mergeDescendants = true) { contentDescription = action }
             .clickable(role = Role.Button) {
-                runCatching { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) }
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (hapticsEnabled) {
+                    runCatching { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) }
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 if (inlineCopyMorph) copied = true
                 onClick()
             }.testTag("pill-${entity.type.name}"),
@@ -399,7 +412,7 @@ private fun CardHeader(entity: ScreenshotEntity, ruleColor: Color) {
                 }
             }
             Text(
-                entity.name.removeSuffix(".png").removeSuffix(".jpg"),
+                cleanScreenshotTitle(entity.name),
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -413,10 +426,11 @@ private fun CardHeader(entity: ScreenshotEntity, ruleColor: Color) {
 @Composable
 private fun RuledExcerpt(text: String, ruleColor: Color) {
     val faintRule = ruleColor.copy(alpha = 0.45f)
-    val stepPx = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toPx() }
+    val excerptStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = Newsreader)
+    val stepPx = with(LocalDensity.current) { excerptStyle.lineHeight.toPx() }
     Text(
         excerpt(text),
-        style = MaterialTheme.typography.bodyMedium,
+        style = excerptStyle,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 4,
         overflow = TextOverflow.Ellipsis,
@@ -493,20 +507,23 @@ private fun relativeAge(takenAt: Long): String {
 
 @Composable
 fun ProBadge(isPro: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val label = if (isPro) "Pro preview active, open plan" else "Free plan, open Pro preview"
+    val label = if (isPro) "SnapIndex Pro active, manage plan" else "Free plan, view SnapIndex Pro plans"
     Box(
         modifier =
         modifier
             .minimumInteractiveComponentSize()
             .clip(CircleShape)
             .semantics(mergeDescendants = true) { contentDescription = label }
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("badge_plan"),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             if (isPro) "PRO" else "FREE",
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = if (isPro) Color.White else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier =
             Modifier
                 .clip(CircleShape)

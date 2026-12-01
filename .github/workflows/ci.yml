@@ -32,8 +32,8 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Fast-fail static analysis, compile & unit tests
-        run: ./gradlew spotlessCheck detekt compileFossDebugKotlin testFossDebugUnitTest --no-daemon
+      - name: Fast-fail static analysis, lint, compile & dual-flavor unit tests
+        run: ./gradlew spotlessCheck detekt lintFossDebug testFossDebugUnitTest testPlayDebugUnitTest --no-daemon
 
   release-and-maestro:
     name: Stage 2 - Dual-Flavor R8 Release & KVM Maestro E2E
@@ -72,6 +72,11 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/share/swift /opt/ghc
 
+      - name: Install Maestro CLI
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
       - name: Run KVM Android Emulator & Maestro Flows
         id: maestro
         uses: reactivecircus/android-emulator-runner@v2
@@ -83,42 +88,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            set -euo pipefail
-            mkdir -p maestro-artifacts
-
-            echo "Installing Maestro CLI..."
-            curl -Ls "https://get.maestro.mobile.dev" | bash
-            export PATH="$HOME/.maestro/bin:$PATH"
-            maestro --version
-
-            APK=$(find app/build/outputs/apk/foss/debug -name "*.apk" | head -n 1)
-            echo "Installing $APK..."
-            adb install -r "$APK"
-
-            # Start background screen recording (max 180s) for PR visual review
-            adb shell screenrecord --time-limit 180 /sdcard/maestro-run.mp4 &
-            REC_PID=$!
-
-            MAESTRO_EXIT=0
-            if [ -d ".maestro" ] && [ -n "$(find .maestro -maxdepth 1 -name '*.yaml' -o -name '*.yml')" ]; then
-              maestro test .maestro/ \
-                --format junit \
-                --output maestro-artifacts/maestro-report.xml \
-                --debug-output maestro-artifacts/debug || MAESTRO_EXIT=$?
-            else
-              echo "No .maestro/*.yaml flows found; capturing launch screenshot only."
-              adb shell monkey -p __PACKAGE_ID__ -c android.intent.category.LAUNCHER 1
-              sleep 4
-            fi
-
-            adb exec-out screencap -p > maestro-artifacts/final-screen.png || true
-            adb shell pkill -2 screenrecord || true
-            wait "$REC_PID" || true
-            sleep 2
-            adb pull /sdcard/maestro-run.mp4 maestro-artifacts/maestro-run.mp4 || true
-
-            exit $MAESTRO_EXIT
+          script: bash .github/scripts/run_maestro.sh
 
       - name: Upload Maestro Screenshots, Videos & Release APKs
         if: always()
@@ -146,7 +116,7 @@ jobs:
 
           gh pr comment "${{ github.event.pull_request.number }}" --body "$(cat <<EOF
           ### ${STATUS_EMOJI} 2-Stage KVM + Maestro CI Summary
-          - **Stage 1 (`compile-check`)**: ✅ Passed (`spotlessCheck`, `detekt`, `compileFossDebugKotlin`, `testFossDebugUnitTest`)
+          - **Stage 1 (`compile-check`)**: ✅ Passed (`spotlessCheck`, `detekt`, `lintFossDebug`, `testFossDebugUnitTest`, `testPlayDebugUnitTest`)
           - **Dual-Flavor R8 Release APKs**: FOSS (`${FOSS_SIZE}`) | Play (`${PLAY_SIZE}`)
           - **Stage 2 (`Maestro E2E` on KVM API 33)**: \`${MAESTRO_OUTCOME}\`
           - **Review Artifacts**: Download \`ci-review-artifacts-${{ github.run_id }}\` (Maestro screenshots, screenrecord MP4, and release APKs) from [this workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
@@ -163,9 +133,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
       - name: Build FOSS Release APK

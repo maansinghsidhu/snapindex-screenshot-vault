@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
@@ -43,6 +44,7 @@ class ExpandedLayoutUiTest {
 
     private lateinit var viewModelStore: ViewModelStore
     private lateinit var db: SnapIndexDatabase
+    private lateinit var container: AppContainer
     private lateinit var viewModel: SnapIndexViewModel
 
     @Before
@@ -52,14 +54,16 @@ class ExpandedLayoutUiTest {
         db = createInMemorySnapDatabase(context)
         val repository = ScreenshotRepository(db.screenshotDao(), db)
         val source = FakeScreenshotSource()
+        val settings = InMemorySettingsStore()
         val indexer = ScreenshotIndexer(repository, source, StubOcrEngine(), StubQrDecoder())
-        val container =
+        container =
             AppContainer(
-                data = AppDataDeps(repository, indexer, source, InMemorySettingsStore()),
+                data = AppDataDeps(repository, indexer, source, settings),
                 platform =
                 AppPlatformDeps(
                     entitlements = FakeEntitlementRepository(),
                     auth = PlatformProviders.accountAuth(context),
+                    cloudSync = PlatformProviders.cloudSync(context, repository, settings),
                     actions = RecordingEntityActionHandler(),
                     vaultLock = FakeVaultLock(),
                     purgeScheduler = NoOpPurgeScheduler(),
@@ -68,8 +72,7 @@ class ExpandedLayoutUiTest {
         val testFactory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
-                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                    SnapIndexViewModel(container) as T
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = SnapIndexViewModel(container) as T
             }
         viewModel = ViewModelProvider(viewModelStore, testFactory)[SnapIndexViewModel::class.java]
     }
@@ -84,7 +87,7 @@ class ExpandedLayoutUiTest {
     fun expandedTabletWidth_rendersNavigationRailOnLeftAndNavigatesCleanly() {
         composeRule.setContent {
             SnapIndexTheme {
-                AppRoot(viewModel = viewModel)
+                AppRoot(viewModel = viewModel, container = container)
             }
         }
         composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -106,7 +109,9 @@ class ExpandedLayoutUiTest {
 
         composeRule.onNodeWithText("Settings").assertIsDisplayed().performClick()
         val verticalGrid = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Privacy & distribution"))
-        composeRule.onNodeWithText("Privacy & distribution").assertIsDisplayed()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Data & Privacy"))
+        composeRule.onNodeWithText("Data & Privacy").assertIsDisplayed()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasText("About & Growth"))
+        composeRule.onNodeWithText("About & Growth").assertIsDisplayed()
     }
 }

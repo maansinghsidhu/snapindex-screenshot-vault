@@ -1,11 +1,12 @@
 {
   "auth": {
     "providers": {
+      "emailPassword": true,
       "googleSignIn": {
         "oAuthBrandDisplayName": "SnapIndex",
         "supportEmail": "maanindersinghsidhu@gmail.com",
         "authorizedRedirectUris": [
-          "https://app7-snapindex.firebaseapp.com/__/auth/handler"
+          "https://maani-apps.firebaseapp.com/__/auth/handler"
         ]
       }
     }

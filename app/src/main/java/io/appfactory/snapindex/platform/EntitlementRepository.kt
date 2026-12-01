@@ -13,6 +13,34 @@ enum class EntitlementSource {
     PLAY_BILLING,
 }
 
+enum class BillingPlan(
+    val title: String,
+    val price: String,
+    val cadence: String,
+    val summary: String,
+    val badge: String? = null,
+) {
+    MONTHLY(
+        title = "Monthly",
+        price = "$2.99",
+        cadence = "per month",
+        summary = "Flexible monthly access to semantic search, receipt export & vault.",
+    ),
+    YEARLY(
+        title = "Yearly",
+        price = "$19.99",
+        cadence = "per year",
+        summary = "Save 44% — full Pro toolkit for an entire year of organized recall.",
+        badge = "BEST VALUE · SAVE 44%",
+    ),
+    LIFETIME(
+        title = "Lifetime",
+        price = "$39.99",
+        cadence = "one-time",
+        summary = "Pay once and keep every on-device Pro workflow tool forever.",
+    ),
+}
+
 /**
  * Single source of truth for Free vs Pro entitlements across the app.
  * UI & ViewModels read [tier] only, allowing full Free/Pro testing before
@@ -26,4 +54,6 @@ interface EntitlementRepository {
     suspend fun setPreviewTier(tier: AppTier)
 
     suspend fun refreshEntitlements()
+
+    suspend fun restorePurchases(): Result<AppTier>
 }
