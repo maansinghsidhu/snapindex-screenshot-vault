@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import io.appfactory.snapindex.BuildConfig
 import io.appfactory.snapindex.platform.DistributionInfo
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LogoutConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -47,6 +49,7 @@ fun LogoutConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun DeleteAccountStepOneDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -83,6 +86,7 @@ fun DeleteAccountStepOneDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun DeleteAccountStepTwoDialog(email: String, onConfirmDelete: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -113,6 +117,7 @@ fun DeleteAccountStepTwoDialog(email: String, onConfirmDelete: () -> Unit, onDis
     )
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ClearCacheConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(

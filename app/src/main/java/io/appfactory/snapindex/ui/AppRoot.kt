@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
@@ -72,6 +73,7 @@ import io.appfactory.snapindex.ui.theme.StampMonoStyle
 
 private const val EXPANDED_WIDTH_DP = 600
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun AppRoot(
     viewModel: SnapIndexViewModel,
