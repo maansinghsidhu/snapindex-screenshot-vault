@@ -1,8 +1,13 @@
 
 local.properties
 .gradle/
+.kotlin/
 build/
 app/build/
 *.keystore
 *.jks
 keystore.properties
+app/src/play/google-services.json
+graphify-out/
+maestro-artifacts/
+*.hprof

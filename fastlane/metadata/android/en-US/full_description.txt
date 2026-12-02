@@ -21,6 +21,7 @@ ON-DEVICE PRO WORKFLOW TOOLS
 • Biometric Private Vault: Lock sensitive financial or ID screenshots behind device biometrics, hiding them from the main deck, search results, widget, and exports.
 
 100% PRIVACY & OPEN SOURCE
-• Offline-First Architecture: Built offline-first with zero INTERNET permission in FOSS builds—your screenshots, OCR text, and search index stay on your device.
+• Offline-First Architecture: Built offline-first with zero INTERNET permission in FOSS builds—your screenshots, OCR text, and search index stay on your device, with portable JSON backup & restore.
+• Optional Cloud Sync (Google Play): Optionally sign in with Google or Email/Password to back up your index metadata and preferences—or continue offline forever and delete your account anytime in Settings.
 • Zero Ads, Zero Trackers, Zero Sign-Up Wall: No analytics SDKs, no ad networks, and no forced account creation.
 • Open Source (Apache-2.0): Auditable Kotlin & Jetpack Compose codebase with reproducible FOSS builds.

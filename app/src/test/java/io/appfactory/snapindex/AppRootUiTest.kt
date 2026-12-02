@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
@@ -32,6 +33,7 @@ import io.appfactory.snapindex.data.SnapIndexDatabase
 import io.appfactory.snapindex.domain.DemoDeck
 import io.appfactory.snapindex.domain.PurgeRule
 import io.appfactory.snapindex.platform.AccountState
+import io.appfactory.snapindex.platform.DeleteAccountResult
 import io.appfactory.snapindex.platform.DistributionInfo
 import io.appfactory.snapindex.platform.FakeVaultLock
 import io.appfactory.snapindex.platform.NoOpPurgeScheduler
@@ -43,6 +45,7 @@ import io.appfactory.snapindex.ui.theme.SnapIndexTheme
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -53,6 +56,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
+@Suppress("TooManyFunctions")
 class AppRootUiTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -74,6 +78,7 @@ class AppRootUiTest {
         db = createInMemorySnapDatabase(context)
         val repository = ScreenshotRepository(db.screenshotDao(), db)
         val source = FakeScreenshotSource()
+        val settings = InMemorySettingsStore()
         val indexer = ScreenshotIndexer(repository, source, StubOcrEngine(), StubQrDecoder())
         actions = RecordingEntityActionHandler()
         vaultLock = FakeVaultLock()
@@ -81,11 +86,12 @@ class AppRootUiTest {
         entitlements = FakeEntitlementRepository()
         container =
             AppContainer(
-                data = AppDataDeps(repository, indexer, source, InMemorySettingsStore()),
+                data = AppDataDeps(repository, indexer, source, settings),
                 platform =
                 AppPlatformDeps(
                     entitlements = entitlements,
                     auth = PlatformProviders.accountAuth(context),
+                    cloudSync = PlatformProviders.cloudSync(context, repository, settings),
                     actions = actions,
                     vaultLock = vaultLock,
                     purgeScheduler = purgeScheduler,
@@ -94,8 +100,7 @@ class AppRootUiTest {
         val testFactory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
-                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                    SnapIndexViewModel(container) as T
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = SnapIndexViewModel(container) as T
             }
         viewModel = ViewModelProvider(viewModelStore, testFactory)[SnapIndexViewModel::class.java]
     }
@@ -109,7 +114,7 @@ class AppRootUiTest {
     private fun launchApp(darkTheme: Boolean = false) {
         composeRule.setContent {
             SnapIndexTheme(darkTheme = darkTheme) {
-                AppRoot(viewModel = viewModel)
+                AppRoot(viewModel = viewModel, container = container)
             }
         }
         composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -129,15 +134,22 @@ class AppRootUiTest {
         composeRule.onNodeWithText("FREE").assertIsDisplayed()
         composeRule.onNodeWithTag("card-demo:sushi").assertIsDisplayed()
         composeRule.onNodeWithTag("card-demo:wifi").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Sign in with Google").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Sign In / Create Account").assertCountEquals(0)
 
         composeRule.onNodeWithText("Tools").performClick()
-        composeRule.onAllNodesWithText("Unlock with Pro preview").assertCountEquals(3)
+        composeRule.onAllNodesWithText("Unlock with SnapIndex Pro").assertCountEquals(3)
 
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Sign in with Google"))
-        composeRule.onNodeWithText("Sign in with Google").assertIsDisplayed()
-        composeRule.onNodeWithText("SnapIndex works fully offline. Signing in is never required.").assertIsDisplayed()
+        if (DistributionInfo.IS_FOSS) {
+            composeRule.onNode(verticalGrid).performScrollToNode(hasText("Offline Privacy & Local Backup"))
+            composeRule.onNodeWithText("Offline Privacy & Local Backup").assertIsDisplayed()
+            composeRule.onNodeWithText("100% open-source build", substring = true).assertIsDisplayed()
+        } else {
+            composeRule.onNode(verticalGrid).performScrollToNode(hasText("Account & Cloud Sync"))
+            composeRule.onNodeWithText("Account & Cloud Sync").assertIsDisplayed()
+            composeRule.onNodeWithText("SnapIndex works fully offline", substring = true).assertIsDisplayed()
+            composeRule.onNodeWithText("Sign In / Create Account").assertIsDisplayed()
+        }
     }
 
     @Test
@@ -239,7 +251,10 @@ class AppRootUiTest {
         launchApp()
 
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Pro Preview").performClick()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Developer & QA Preview"))
+        composeRule.onNodeWithText("Developer & QA Preview").performClick()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("switch_pro_preview"))
+        composeRule.onNodeWithTag("switch_pro_preview").performClick()
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("PRO").fetchSemanticsNodes().isNotEmpty()
         }
@@ -259,7 +274,7 @@ class AppRootUiTest {
         }
 
         composeRule.onNodeWithText("Tools").performClick()
-        composeRule.onAllNodesWithText("Unlock with Pro preview").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Unlock with SnapIndex Pro").assertCountEquals(0)
         composeRule.onNodeWithText("Receipts & expenses").assertIsDisplayed()
         composeRule.onNodeWithText("Export CSV").performClick()
         composeRule.waitUntil(5_000) {
@@ -306,32 +321,33 @@ class AppRootUiTest {
         composeRule.onNodeWithTag("card-demo:sushi").assertIsDisplayed()
 
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Free").assertIsDisplayed()
-        composeRule.onNodeWithText("Pro Preview").assertIsDisplayed()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Subscription & Plan"))
+        composeRule.onNodeWithText("Subscription & Plan").assertIsDisplayed()
 
-        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Material You paper tint"))
+        composeRule.onNode(verticalGrid).performScrollToNode(hasText("App Preferences"))
+        composeRule.onNodeWithText("App Preferences").assertIsDisplayed()
         composeRule.onNodeWithText("System").assertIsDisplayed()
         composeRule.onNodeWithText("Newsprint").assertIsDisplayed()
         composeRule.onNodeWithText("Press Room").assertIsDisplayed()
         composeRule.onNodeWithText("Material You paper tint").assertIsDisplayed()
 
-        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Demo screenshot deck"))
-        composeRule.onNodeWithText("Demo screenshot deck").assertIsDisplayed()
-        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Privacy & distribution"))
-        val expectedPrivacy =
-            if (DistributionInfo.IS_FOSS) {
-                "No INTERNET permission."
-            } else {
-                "Core OCR, search and smart chips run offline"
-            }
-        composeRule.onNodeWithText(expectedPrivacy, substring = true).assertIsDisplayed()
-
-        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Demo screenshot deck"))
-        composeRule.onNodeWithText("Demo screenshot deck").performClick()
-        composeRule.onNodeWithText("Deck").performClick()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Data & Privacy"))
+        composeRule.onNodeWithText("Data & Privacy").assertIsDisplayed()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("btn_privacy_policy"))
+        composeRule.onNodeWithTag("btn_privacy_policy").performClick()
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText("Your index deck is clear").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("On-Device Screenshot Processing").fetchSemanticsNodes().isNotEmpty()
         }
+        composeRule.onNode(hasText("Done") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("On-Device Screenshot Processing").fetchSemanticsNodes().isEmpty()
+        }
+
+        composeRule.onNode(verticalGrid).performScrollToNode(hasText("About & Growth"))
+        composeRule.onNodeWithText("About & Growth").assertIsDisplayed()
+
+        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Developer & QA Preview"))
+        composeRule.onNodeWithText("Developer & QA Preview").assertIsDisplayed()
     }
 
     @Test
@@ -340,36 +356,44 @@ class AppRootUiTest {
         val auth = PlatformProviders.accountAuth(context)
         assertEquals(AccountState.SignedOut, auth.accountState.value)
 
-        val result = auth.signIn(null)
-        assertTrue(result.isSuccess)
-        assertTrue(auth.accountState.value is AccountState.SignedIn)
+        if (DistributionInfo.IS_FOSS) {
+            assertFalse(auth.capabilities.isSignInSupported)
+            assertFalse(auth.capabilities.isCloudSyncSupported)
+            assertTrue(auth.signInWithGoogle(context).isFailure)
+            assertTrue(auth.signInWithEmail("reader@snapindex.app", "secret12").isFailure)
+            assertEquals(AccountState.SignedOut, auth.accountState.value)
+        } else {
+            assertTrue(auth.capabilities.isSignInSupported)
+            assertTrue(auth.signInWithGoogle(context).isSuccess)
+            assertTrue(auth.accountState.value is AccountState.SignedIn)
 
-        auth.signOut()
-        assertEquals(AccountState.SignedOut, auth.accountState.value)
+            auth.signOut()
+            assertEquals(AccountState.SignedOut, auth.accountState.value)
+
+            assertTrue(auth.signInWithEmail("reader@snapindex.app", "secret12").isSuccess)
+            val deleteResult = auth.deleteAccount { Result.success(Unit) }
+            assertEquals(DeleteAccountResult.Success, deleteResult)
+            assertEquals(AccountState.SignedOut, auth.accountState.value)
+        }
     }
 
     @Test
     fun proBadge_opensProSheetTogglesProAndCloses() {
         launchApp()
 
-        composeRule.onNodeWithContentDescription("Free plan, open Pro preview").performClick()
+        composeRule.onNodeWithContentDescription("Free plan, view SnapIndex Pro plans").performClick()
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText("SnapIndex Pro preview").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("SnapIndex Plans").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule
-            .onNode(hasText("Try Pro preview") and hasClickAction())
-            .performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText("Switch back to Free").fetchSemanticsNodes().isNotEmpty()
-        }
+        composeRule.onNodeWithText("Free vs. Pro").assertIsDisplayed()
+        composeRule.onNodeWithText("SnapIndex Free").assertIsDisplayed()
 
-        composeRule
-            .onNode(hasText("Close") and hasClickAction())
-            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag("btn_sub_back").performClick()
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText("SnapIndex Pro preview").fetchSemanticsNodes().isEmpty()
+            composeRule.onAllNodesWithText("SnapIndex Plans").fetchSemanticsNodes().isEmpty()
         }
-        composeRule.onNodeWithText("PRO").assertIsDisplayed()
+        composeRule.onNodeWithText("SnapIndex").assertIsDisplayed()
+        composeRule.onNodeWithTag("card-demo:sushi").assertIsDisplayed()
     }
 
     @Test
@@ -418,5 +442,87 @@ class AppRootUiTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Nothing archived.").fetchSemanticsNodes().isNotEmpty()
         }
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h891dp", fontScale = 1.5f)
+class AppRootAccessibilityTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val verticalGrid = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+    private lateinit var viewModelStore: ViewModelStore
+    private lateinit var db: SnapIndexDatabase
+    private lateinit var container: AppContainer
+    private lateinit var viewModel: SnapIndexViewModel
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        viewModelStore = ViewModelStore()
+        db = createInMemorySnapDatabase(context)
+        val repository = ScreenshotRepository(db.screenshotDao(), db)
+        val source = FakeScreenshotSource()
+        val settings = InMemorySettingsStore()
+        val indexer = ScreenshotIndexer(repository, source, StubOcrEngine(), StubQrDecoder())
+        container =
+            AppContainer(
+                data = AppDataDeps(repository, indexer, source, settings),
+                platform =
+                AppPlatformDeps(
+                    entitlements = FakeEntitlementRepository(),
+                    auth = PlatformProviders.accountAuth(context),
+                    cloudSync = PlatformProviders.cloudSync(context, repository, settings),
+                    actions = RecordingEntityActionHandler(),
+                    vaultLock = FakeVaultLock(),
+                    purgeScheduler = NoOpPurgeScheduler(),
+                ),
+            )
+        val testFactory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = SnapIndexViewModel(container) as T
+            }
+        viewModel = ViewModelProvider(viewModelStore, testFactory)[SnapIndexViewModel::class.java]
+    }
+
+    @After
+    fun tearDown() {
+        viewModelStore.clear()
+        db.close()
+    }
+
+    @Test
+    fun largeFontScale_rendersDeckSettingsAndSubscriptionCleanly() {
+        composeRule.setContent {
+            SnapIndexTheme {
+                AppRoot(viewModel = viewModel, container = container)
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule
+                .onAllNodesWithText("${DemoDeck.shots.size} CARDS · OFFLINE INDEX")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        composeRule.onNodeWithText("SnapIndex").assertIsDisplayed()
+        composeRule.onNodeWithTag("card-demo:sushi").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("badge_plan").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("SnapIndex Plans").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Free vs. Pro").assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_sub_back").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("SnapIndex Plans").fetchSemanticsNodes().isEmpty()
+        }
+
+        composeRule.onNodeWithTag("nav_settings").performClick()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Data & Privacy"))
+        composeRule.onNodeWithText("Data & Privacy").assertIsDisplayed()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasText("Developer & QA Preview"))
+        composeRule.onNodeWithText("Developer & QA Preview").assertIsDisplayed()
     }
 }

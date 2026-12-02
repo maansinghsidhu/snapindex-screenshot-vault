@@ -1,6 +1,6 @@
 package io.appfactory.snapindex.ui.screens
 
-import android.app.Activity
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -9,6 +9,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.appfactory.snapindex.AppContainer
+import io.appfactory.snapindex.data.BackupEntityMapper
 import io.appfactory.snapindex.data.IndexProgress
 import io.appfactory.snapindex.data.ScreenshotEntity
 import io.appfactory.snapindex.data.archive
@@ -23,14 +24,23 @@ import io.appfactory.snapindex.data.searchSemanticDetailed
 import io.appfactory.snapindex.data.setVaulted
 import io.appfactory.snapindex.data.unpin
 import io.appfactory.snapindex.domain.EntityType
+import io.appfactory.snapindex.domain.ExportFormat
 import io.appfactory.snapindex.domain.PurgeRule
 import io.appfactory.snapindex.domain.ReceiptData
 import io.appfactory.snapindex.domain.ReceiptExtractor
 import io.appfactory.snapindex.domain.ScreenshotBucket
 import io.appfactory.snapindex.domain.SmartEntity
+import io.appfactory.snapindex.domain.SnapBackupCodec
 import io.appfactory.snapindex.domain.ThemeMode
 import io.appfactory.snapindex.platform.AccountState
 import io.appfactory.snapindex.platform.AppTier
+import io.appfactory.snapindex.platform.AuthCapabilities
+import io.appfactory.snapindex.platform.AuthProvider
+import io.appfactory.snapindex.platform.CloudSyncState
+import io.appfactory.snapindex.platform.DeleteAccountResult
+import io.appfactory.snapindex.ui.components.clearThumbnailCache
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,8 +52,25 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.nio.charset.StandardCharsets
 
 enum class Tab { DECK, TOOLS, SETTINGS }
+
+enum class AppOverlay {
+    NONE,
+    AUTH,
+    REAUTH,
+    SUBSCRIPTION,
+    PRIVACY_POLICY,
+    TERMS_OF_SERVICE,
+    LICENSES,
+}
 
 data class ExportPayload(val format: String, val mime: String, val fileName: String, val text: String)
 
@@ -51,6 +78,7 @@ data class SnackMessage(val text: String, val undoKey: String? = null)
 
 data class SnapUiState(
     val tab: Tab = Tab.DECK,
+    val overlay: AppOverlay = AppOverlay.NONE,
     val query: String = "",
     val semanticMode: Boolean = false,
     val bucket: ScreenshotBucket? = null,
@@ -62,6 +90,7 @@ data class SnapUiState(
     val vaultUnlocked: Boolean = false,
     val selectedCard: ScreenshotEntity? = null,
     val tier: AppTier = AppTier.FREE,
+    val isBillingLive: Boolean = false,
     val receipts: List<ReceiptData> = emptyList(),
     val export: ExportPayload? = null,
     val purgeRule: PurgeRule = PurgeRule.OFF,
@@ -70,11 +99,16 @@ data class SnapUiState(
     val indexing: IndexProgress = IndexProgress(),
     val hasPermission: Boolean = false,
     val account: AccountState = AccountState.SignedOut,
-    val firebaseConfigured: Boolean = false,
-    val showProSheet: Boolean = false,
+    val authCapabilities: AuthCapabilities = AuthCapabilities(isSignInSupported = false),
+    val cloudSync: CloudSyncState = CloudSyncState(),
+    val reauthEmail: String = "",
+    val reauthProvider: AuthProvider = AuthProvider.EMAIL_FIREBASE,
+    val isDeletingAccount: Boolean = false,
     val demoEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val paperTint: Boolean = false,
+    val hapticsEnabled: Boolean = true,
+    val defaultExportFormat: ExportFormat = ExportFormat.CSV,
     val engineName: String = "",
 ) {
     val isPro: Boolean get() = tier == AppTier.PRO
@@ -87,7 +121,7 @@ data class SnapUiState(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-// UDF ViewModel coordinates Deck, Tools, Settings, and Detail Sheet actions from one reactive StateFlow.
+// UDF ViewModel coordinates Deck, Tools, Settings, Account, and Plan overlays from one reactive StateFlow.
 @Suppress("TooManyFunctions")
 class SnapIndexViewModel(
     private val container: AppContainer,
@@ -97,10 +131,22 @@ class SnapIndexViewModel(
         MutableStateFlow(
             SnapUiState(
                 tab = savedState.get<String>(KEY_TAB)?.let { runCatching { Tab.valueOf(it) }.getOrNull() } ?: Tab.DECK,
+                overlay =
+                savedState
+                    .get<String>(KEY_OVERLAY)
+                    ?.let { runCatching { AppOverlay.valueOf(it) }.getOrNull() }
+                    ?: AppOverlay.NONE,
                 query = savedState.get<String>(KEY_QUERY).orEmpty(),
                 semanticMode = savedState.get<Boolean>(KEY_SEMANTIC) ?: false,
                 bucket = savedState.get<String>(KEY_BUCKET)?.let { ScreenshotBucket.fromName(it) },
-                showProSheet = savedState.get<Boolean>(KEY_PRO_SHEET) ?: false,
+                isBillingLive = container.entitlements.isBillingLive,
+                authCapabilities = container.auth.capabilities,
+                reauthEmail = savedState.get<String>(KEY_REAUTH_EMAIL).orEmpty(),
+                reauthProvider =
+                savedState
+                    .get<String>(KEY_REAUTH_PROVIDER)
+                    ?.let { runCatching { AuthProvider.valueOf(it) }.getOrNull() }
+                    ?: AuthProvider.EMAIL_FIREBASE,
                 engineName = container.indexer.engineName,
             ),
         )
@@ -118,15 +164,25 @@ class SnapIndexViewModel(
         collect(repo.observeArchived()) { s, v -> s.copy(archived = v) }
         collect(repo.observeVaulted()) { s, v -> s.copy(vaulted = v) }
         collect(container.entitlements.tier) { s, v ->
-            s.copy(tier = v, vaultUnlocked = s.vaultUnlocked && v == AppTier.PRO)
+            val unlocked = s.vaultUnlocked && v == AppTier.PRO
+            val clearSelected = !unlocked && s.selectedCard?.vaulted == true
+            if (clearSelected) savedState[KEY_SELECTED_KEY] = null
+            s.copy(
+                tier = v,
+                vaultUnlocked = unlocked,
+                selectedCard = if (clearSelected) null else s.selectedCard,
+            )
         }
         collect(container.settings.purgeRule) { s, v -> s.copy(purgeRule = v) }
         collect(container.settings.demoDeckEnabled) { s, v -> s.copy(demoEnabled = v) }
         collect(container.settings.themeMode) { s, v -> s.copy(themeMode = v) }
         collect(container.settings.paperTint) { s, v -> s.copy(paperTint = v) }
+        collect(container.settings.hapticsEnabled) { s, v -> s.copy(hapticsEnabled = v) }
+        collect(container.settings.defaultExportFormat) { s, v -> s.copy(defaultExportFormat = v) }
         collect(container.auth.accountState) { s, v ->
-            s.copy(account = v, firebaseConfigured = container.auth.isFirebaseConfigured)
+            s.copy(account = v, authCapabilities = container.auth.capabilities)
         }
+        collect(container.cloudSync.syncState) { s, v -> s.copy(cloudSync = v) }
         collect(container.indexer.progress) { s, v -> s.copy(indexing = v) }
         observeSearchPipeline()
         observePurgePreview()
@@ -184,11 +240,31 @@ class SnapIndexViewModel(
         viewModelScope.launch { flow.collect { v -> _state.update { reducer(it, v) } } }
     }
 
-    // Navigation & search
+    // Navigation & overlays
 
     fun selectTab(tab: Tab) {
         savedState[KEY_TAB] = tab.name
-        _state.update { it.copy(tab = tab, vaultUnlocked = if (tab == Tab.TOOLS) it.vaultUnlocked else false) }
+        _state.update { s ->
+            val unlocked = if (tab == Tab.TOOLS) s.vaultUnlocked else false
+            val clearSelected = !unlocked && s.selectedCard?.vaulted == true
+            if (clearSelected) savedState[KEY_SELECTED_KEY] = null
+            s.copy(
+                tab = tab,
+                vaultUnlocked = unlocked,
+                selectedCard = if (clearSelected) null else s.selectedCard,
+            )
+        }
+    }
+
+    fun openOverlay(overlay: AppOverlay) {
+        if (overlay == AppOverlay.AUTH && !container.auth.capabilities.isSignInSupported) return
+        savedState[KEY_OVERLAY] = overlay.name
+        _state.update { it.copy(overlay = overlay) }
+    }
+
+    fun closeOverlay() {
+        savedState[KEY_OVERLAY] = AppOverlay.NONE.name
+        _state.update { it.copy(overlay = AppOverlay.NONE) }
     }
 
     fun setQuery(q: String) {
@@ -212,8 +288,8 @@ class SnapIndexViewModel(
     fun toggleSemantic() {
         val s = _state.value
         if (!s.isPro) {
-            savedState[KEY_PRO_SHEET] = true
-            _state.update { it.copy(showProSheet = true, message = SnackMessage("Semantic search is a Pro feature")) }
+            openOverlay(AppOverlay.SUBSCRIPTION)
+            _state.update { it.copy(message = SnackMessage("Semantic search is included with SnapIndex Pro")) }
         } else {
             val next = !s.semanticMode
             savedState[KEY_SEMANTIC] = next
@@ -382,7 +458,107 @@ class SnapIndexViewModel(
         viewModelScope.launch { container.settings.setPaperTint(enabled) }
     }
 
-    // Tier & Pro sheet
+    fun setHapticsEnabled(enabled: Boolean) {
+        viewModelScope.launch { container.settings.setHapticsEnabled(enabled) }
+    }
+
+    fun setDefaultExportFormat(format: ExportFormat) {
+        viewModelScope.launch { container.settings.setDefaultExportFormat(format) }
+    }
+
+    // Local backup & cache management
+
+    fun exportBackupToUri(context: Context, uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val cards = repo.allCardsSnapshot().map(BackupEntityMapper::toBackupCard)
+                val json = SnapBackupCodec.encode(cards, System.currentTimeMillis(), source = "SnapIndex Backup")
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(json.toByteArray(StandardCharsets.UTF_8))
+                } ?: throw IOException("Unable to open backup destination")
+                showMessage("Exported ${cards.size} card(s) to JSON backup")
+            } catch (err: CancellationException) {
+                throw err
+            } catch (_: IOException) {
+                showMessage("Storage error while saving backup file")
+            } catch (_: SecurityException) {
+                showMessage("Permission denied while saving backup file")
+            }
+        }
+    }
+
+    fun importBackupFromUri(context: Context, uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val raw =
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        readBoundedUtf8(input, MAX_BACKUP_READ_BYTES)
+                    } ?: throw IOException("Unable to open backup file")
+                val payload = SnapBackupCodec.decode(raw)
+                val imported = repo.importBackupCards(payload.cards)
+                container.refreshWidget()
+                showMessage(
+                    if (imported > 0) {
+                        "Restored $imported new card(s) from backup"
+                    } else {
+                        "All ${payload.cards.size} backup card(s) are already in your deck"
+                    },
+                )
+            } catch (err: CancellationException) {
+                throw err
+            } catch (_: IOException) {
+                showMessage("Unable to read selected backup file")
+            } catch (_: SecurityException) {
+                showMessage("Access denied for selected backup file")
+            } catch (_: SerializationException) {
+                showMessage("Invalid SnapIndex JSON backup format")
+            } catch (err: IllegalArgumentException) {
+                showMessage(err.message ?: "Unsupported or corrupted backup file")
+            }
+        }
+    }
+
+    private fun readBoundedUtf8(input: InputStream, maxBytes: Int): String {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(IO_BUFFER_BYTES)
+        var total = 0
+        while (true) {
+            val read = input.read(buf)
+            if (read == -1) break
+            total += read
+            require(total <= maxBytes) { "Backup file exceeds maximum 2 MB limit." }
+            out.write(buf, 0, read)
+        }
+        return String(out.toByteArray(), StandardCharsets.UTF_8)
+    }
+
+    fun clearCache(context: Context) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val freedBytes = deleteDirectoryContents(context.cacheDir)
+            withContext(Dispatchers.Main) { clearThumbnailCache() }
+            val kb = (freedBytes / BYTES_PER_KB).coerceAtLeast(0L)
+            showMessage(if (kb > 0) "Cleared $kb KB of cached thumbnails" else "Thumbnail cache cleared")
+        }
+    }
+
+    private fun deleteDirectoryContents(dir: File?): Long {
+        if (dir == null || !dir.exists()) return 0L
+        var freed = 0L
+        dir.listFiles()?.forEach { child ->
+            freed +=
+                if (child.isDirectory) {
+                    val size = deleteDirectoryContents(child)
+                    child.delete()
+                    size
+                } else {
+                    val len = child.length()
+                    if (child.delete()) len else 0L
+                }
+        }
+        return freed
+    }
+
+    // Tier & Plan
 
     fun setTier(tier: AppTier) {
         viewModelScope.launch {
@@ -394,11 +570,6 @@ class SnapIndexViewModel(
                 _state.update { it.copy(semanticMode = false, export = null) }
             }
         }
-    }
-
-    fun showProSheet(show: Boolean) {
-        savedState[KEY_PRO_SHEET] = show
-        _state.update { it.copy(showProSheet = show) }
     }
 
     // Pro tools: receipts, purge, vault
@@ -463,11 +634,20 @@ class SnapIndexViewModel(
         }
     }
 
-    fun lockVault() = _state.update { it.copy(vaultUnlocked = false) }
+    fun lockVault() {
+        _state.update { s ->
+            val clearSelected = s.selectedCard?.vaulted == true
+            if (clearSelected) savedState[KEY_SELECTED_KEY] = null
+            s.copy(
+                vaultUnlocked = false,
+                selectedCard = if (clearSelected) null else s.selectedCard,
+            )
+        }
+    }
 
     fun moveToVault(key: String, vaulted: Boolean) {
         if (!_state.value.isPro) {
-            showProSheet(true)
+            openOverlay(AppOverlay.SUBSCRIPTION)
             return
         }
         viewModelScope.launch {
@@ -483,18 +663,64 @@ class SnapIndexViewModel(
         }
     }
 
-    // Optional account
+    // Optional account & cloud sync
 
-    fun signIn(activity: Activity?) {
+    fun syncNow() {
+        val current = _state.value.account as? AccountState.SignedIn ?: return
         viewModelScope.launch {
-            container.auth
-                .signIn(activity)
-                .onFailure { e -> _state.update { it.copy(message = SnackMessage("Sign-in failed: ${e.message}")) } }
+            container.cloudSync.syncNow(current.uid).fold(
+                onSuccess = { syncState ->
+                    syncState.message?.let { showMessage(it) }
+                },
+                onFailure = { err ->
+                    showMessage(err.message ?: "Cloud sync couldn't finish right now.")
+                },
+            )
         }
     }
 
     fun signOut() {
-        viewModelScope.launch { container.auth.signOut() }
+        viewModelScope.launch {
+            container.auth.signOut()
+            container.cloudSync.resetLocalSyncMetadata()
+            showMessage("Signed out. Your on-device screenshots and index stay safe.")
+        }
+    }
+
+    fun deleteAccount() {
+        if (_state.value.isDeletingAccount) return
+        viewModelScope.launch {
+            _state.update { it.copy(isDeletingAccount = true) }
+            val result =
+                container.auth.deleteAccount { uid ->
+                    container.cloudSync.deleteUserCloudData(uid)
+                }
+            when (result) {
+                DeleteAccountResult.Success -> {
+                    container.cloudSync.resetLocalSyncMetadata()
+                    _state.update { it.copy(isDeletingAccount = false) }
+                    showMessage("Account permanently deleted. Continuing in offline mode.")
+                }
+                is DeleteAccountResult.RequiresRecentLogin -> {
+                    savedState[KEY_OVERLAY] = AppOverlay.REAUTH.name
+                    savedState[KEY_REAUTH_EMAIL] = result.email
+                    savedState[KEY_REAUTH_PROVIDER] = result.provider.name
+                    _state.update {
+                        it.copy(
+                            isDeletingAccount = false,
+                            reauthEmail = result.email,
+                            reauthProvider = result.provider,
+                            overlay = AppOverlay.REAUTH,
+                            message = SnackMessage(result.message),
+                        )
+                    }
+                }
+                is DeleteAccountResult.Failure -> {
+                    _state.update { it.copy(isDeletingAccount = false) }
+                    showMessage(result.message)
+                }
+            }
+        }
     }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
@@ -505,10 +731,15 @@ class SnapIndexViewModel(
 
     private companion object {
         const val KEY_TAB = "snap.tab"
+        const val KEY_OVERLAY = "snap.overlay"
         const val KEY_QUERY = "snap.query"
         const val KEY_SEMANTIC = "snap.semantic"
         const val KEY_BUCKET = "snap.bucket"
         const val KEY_SELECTED_KEY = "snap.selected_key"
-        const val KEY_PRO_SHEET = "snap.pro_sheet"
+        const val KEY_REAUTH_EMAIL = "snap.reauth_email"
+        const val KEY_REAUTH_PROVIDER = "snap.reauth_provider"
+        const val MAX_BACKUP_READ_BYTES = 2_000_000
+        const val IO_BUFFER_BYTES = 8192
+        const val BYTES_PER_KB = 1024L
     }
 }

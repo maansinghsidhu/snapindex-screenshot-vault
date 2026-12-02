@@ -5,7 +5,7 @@
 [![Google Play](https://img.shields.io/badge/Google%20Play-SnapIndex-4F46E5?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=io.appfactory.snapindex)
 [![F-Droid](https://img.shields.io/badge/F--Droid-SnapIndex-1976D2?logo=fdroid&logoColor=white)](https://f-droid.org/packages/io.appfactory.snapindex/)
 [![IzzyOnDroid](https://img.shields.io/badge/IzzyOnDroid-SnapIndex-10B981?logo=android&logoColor=white)](https://apt.izzysoft.de/fdroid/index/apk/io.appfactory.snapindex)
-[![GitHub Releases](https://img.shields.io/badge/GitHub%20Releases-FOSS%20APK-18181B?logo=github&logoColor=white)](https://github.com/appfactory/snapindex-screenshot-vault/releases)
+[![GitHub Releases](https://img.shields.io/badge/GitHub%20Releases-FOSS%20APK-18181B?logo=github&logoColor=white)](https://github.com/maansinghsidhu/snapindex-screenshot-vault/releases)
 [![License](https://img.shields.io/badge/License-Apache%202.0-10B981.svg)](LICENSE)
 
 SnapIndex is a native Kotlin + Jetpack Compose Android app engineered around an **Editorial Index Card Deck** design identity (`io.appfactory.snapindex`). Built with warm Newsprint light and Press Room dark surfaces, Highlighter Mint and Electric Indigo entity pills, tactile swipe-to-archive physics, and bundled open-source typography (Instrument Serif, Newsreader, IBM Plex Sans, JetBrains Mono), it launches straight into your screenshot deck and search bar—isolating strictly to your Screenshots folder so your camera roll stays uncluttered.
@@ -14,7 +14,7 @@ SnapIndex is a native Kotlin + Jetpack Compose Android app engineered around an 
 
 ## Key Capabilities: Free vs. On-Device Pro
 
-SnapIndex indexes your screenshots locally in the free tier and includes a runtime `Free <-> Pro Preview` switcher in **Settings** (`BuildConfig.BILLING_ENABLED = false`) so every capability can be evaluated without paywalls.
+SnapIndex indexes your screenshots locally in the free tier and includes a convenient runtime `Free <-> Pro Preview` switcher in **Settings** so every capability can be evaluated without paywalls.
 
 | Capability | Free Tier | On-Device Pro Tier |
 | :--- | :--- | :--- |
@@ -33,10 +33,10 @@ SnapIndex enforces strict compile-time separation between its `foss` and `play` 
 
 | Guarantee | `foss` Flavor (F-Droid / IzzyOnDroid / GitHub) | `play` Flavor (Google Play) |
 | :--- | :--- | :--- |
-| **Internet / Network Access** | Zero `INTERNET` or `ACCESS_NETWORK_STATE` permission in merged manifest; 100% offline | `INTERNET` merged transitively by Firebase Auth / Play Services solely for optional user-initiated Sync |
+| **Internet / Network Access** | Zero `INTERNET` or `ACCESS_NETWORK_STATE` permission in merged manifest; 100% offline | `INTERNET` merged transitively by Identity Platform Auth Tenant & isolated Named Firestore Database (`snapindex-screenshot-vault`) solely for optional Cloud Sync |
 | **Analytics, Ads & Trackers** | Zero ads, zero analytics, zero telemetry | Zero ads, zero third-party ad SDKs |
 | **Proprietary Binaries / GMS** | Zero Play Services, zero Firebase, zero ML Kit (uses Apache-2.0 Tesseract 5 + ZXing) | Bundled ML Kit Text Recognition v2, ML Kit Barcode Scanning, Credential Manager & Firebase Auth strictly under `src/play/` |
-| **Reproducible Builds** | `dependenciesInfo` excluded; Maven Central, Google Maven & JitPack (`tesseract4android`) | Conditional `google-services` plugin with automatic Local Preview fallback when unprovisioned |
+| **Backup & Restore** | Portable JSON backup & restore in both `foss` and `play` | Portable JSON backup & restore + optional encrypted cloud backup |
 
 ---
 
@@ -57,17 +57,15 @@ Requires **JDK 17** and **Android SDK Platform 35** (`minSdk = 26`, `targetSdk =
 # Build 100% open-source FOSS debug APK (zero Play Services / Firebase)
 ./gradlew assembleFossDebug
 
-# Run local JVM & Robolectric/Compose unit tests for FOSS
+# Run local JVM & Robolectric/Compose unit tests
 ./gradlew testFossDebugUnitTest
-
-# Build Google Play flavor debug APK (auto-falls back to Local Preview if google-services.json is absent)
-./gradlew assemblePlayDebug
+./gradlew testPlayDebugUnitTest
 ```
 
 To run the full static analysis and test gate:
 
 ```bash
-./gradlew spotlessCheck detekt lintFossDebug testFossDebugUnitTest assembleFossDebug
+./gradlew spotlessCheck detekt lintFossDebug testFossDebugUnitTest testPlayDebugUnitTest assembleFossDebug
 ```
 
 ---

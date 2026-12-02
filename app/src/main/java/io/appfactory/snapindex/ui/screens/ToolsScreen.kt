@@ -37,8 +37,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.snapindex.domain.PurgeRule
+import io.appfactory.snapindex.domain.cleanScreenshotTitle
 import io.appfactory.snapindex.ui.components.IndexCard
 import io.appfactory.snapindex.ui.theme.CodeStyle
 import io.appfactory.snapindex.ui.theme.StampMonoStyle
@@ -55,7 +57,7 @@ fun ToolsScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(state.isPro, state.allActive.size) { if (state.isPro) vm.loadReceipts() }
+    LaunchedEffect(state.isPro, state.allActive) { if (state.isPro) vm.loadReceipts() }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 360.dp),
         modifier = modifier.fillMaxSize(),
@@ -98,7 +100,7 @@ private fun SectionCard(title: String, subtitle: String, pro: Boolean, content: 
 @Composable
 private fun ProLock(onOpen: () -> Unit) {
     OutlinedButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text("Unlock with Pro preview")
+        Text("Unlock with SnapIndex Pro", maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -111,7 +113,7 @@ private fun ReceiptsCard(state: SnapUiState, vm: SnapIndexViewModel) {
         pro = true,
     ) {
         if (!state.isPro) {
-            ProLock { vm.showProSheet(true) }
+            ProLock { vm.openOverlay(AppOverlay.SUBSCRIPTION) }
             return@SectionCard
         }
         if (state.receipts.isEmpty()) {
@@ -151,12 +153,23 @@ private fun ReceiptsCard(state: SnapUiState, vm: SnapIndexViewModel) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { vm.export(markdown = false) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Export CSV")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { vm.export(markdown = state.defaultExportFormat.isMarkdown) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text("Export ${state.defaultExportFormat.label}", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            OutlinedButton(onClick = { vm.export(markdown = true) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Export Markdown")
+            val altMarkdown = !state.defaultExportFormat.isMarkdown
+            OutlinedButton(
+                onClick = { vm.export(markdown = altMarkdown) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(
+                    if (altMarkdown) "Export Markdown" else "Export CSV",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         state.export?.let { payload ->
@@ -227,7 +240,7 @@ private fun PurgeCard(state: SnapUiState, vm: SnapIndexViewModel) {
         pro = true,
     ) {
         if (!state.isPro) {
-            ProLock { vm.showProSheet(true) }
+            ProLock { vm.openOverlay(AppOverlay.SUBSCRIPTION) }
             return@SectionCard
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -265,7 +278,7 @@ private fun VaultCard(state: SnapUiState, vm: SnapIndexViewModel) {
         pro = true,
     ) {
         when {
-            !state.isPro -> ProLock { vm.showProSheet(true) }
+            !state.isPro -> ProLock { vm.openOverlay(AppOverlay.SUBSCRIPTION) }
             !state.vaultUnlocked -> {
                 Text("${state.vaulted.size} locked card(s)", style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = vm::unlockVault, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -328,7 +341,12 @@ private fun ArchiveCard(state: SnapUiState, vm: SnapIndexViewModel) {
                         style = StampMonoStyle,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    Text(e.name.removeSuffix(".png").removeSuffix(".jpg"), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        cleanScreenshotTitle(e.name),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,

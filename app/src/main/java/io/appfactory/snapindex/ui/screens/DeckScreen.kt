@@ -49,6 +49,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.appfactory.snapindex.domain.ScreenshotBucket
@@ -165,7 +166,13 @@ private fun SearchHeader(state: SnapUiState, vm: SnapIndexViewModel, searchFocus
                 FilterChip(
                     selected = state.semanticMode && state.isPro,
                     onClick = vm::toggleSemantic,
-                    label = { Text(if (state.isPro) "Semantic search" else "Semantic search · Pro") },
+                    label = {
+                        Text(
+                            if (state.isPro) "Semantic search" else "Semantic search · Pro",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
                 )
             }

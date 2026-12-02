@@ -1,0 +1,36 @@
+appId: io.appfactory.snapindex
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Close app"
+
+- extendedWaitUntil:
+    visible: "SnapIndex"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Sakura Nigiri House"
+    timeout: 10000
+
+- tapOn: "Search text inside screenshots"
+- inputText: "nigiri"
+- hideKeyboard
+- assertNotVisible: "Cafe Wi-Fi QR"
+
+- tapOn: "Clear search"
+- extendedWaitUntil:
+    visible: "Cafe Wi-Fi QR"
+    timeout: 5000
+
+- tapOn: "Sakura Nigiri House"
+- extendedWaitUntil:
+    visible: "RECOGNISED TEXT"
+    timeout: 5000
+- tapOn: "Close card details"
+- extendedWaitUntil:
+    visible: "SnapIndex"
+    timeout: 5000
+- takeScreenshot: "01-deck-smoke"

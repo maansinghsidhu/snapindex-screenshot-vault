@@ -5,9 +5,31 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.detekt)
     alias(libs.plugins.spotless)
+}
+
+val requestedTasks = gradle.startParameter.taskNames
+val wantsPlayPlugins =
+    requestedTasks.isEmpty() ||
+        requestedTasks.any {
+            it.contains("Play", ignoreCase = true) ||
+                it.equals("check", ignoreCase = true) ||
+                it.endsWith(":check", ignoreCase = true) ||
+                it.equals("assemble", ignoreCase = true) ||
+                it.equals("lint", ignoreCase = true)
+        }
+if (file("src/play/google-services.json").exists() && wantsPlayPlugins) {
+    apply(plugin = "com.google.gms.google-services")
+    tasks
+        .matching { task ->
+            task.name.contains("Foss", ignoreCase = true) &&
+                task.name.contains("GoogleServices", ignoreCase = true)
+        }.configureEach {
+            enabled = false
+        }
 }
 
 android {
@@ -23,17 +45,16 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "BILLING_ENABLED", "false")
-        buildConfigField(
-            "String",
-            "GOOGLE_WEB_CLIENT_ID",
-            "\"${project.findProperty("GOOGLE_WEB_CLIENT_ID") ?: ""}\"",
-        )
     }
 
     // Reproducible F-Droid builds: omit encrypted Google dependency block
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+
+    androidResources {
+        noCompress += listOf("traineddata")
     }
 
     flavorDimensions += "distribution"
@@ -43,10 +64,12 @@ android {
         }
         create("play") {
             dimension = "distribution"
+            val googleWebClientId = (project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?) ?: ""
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
             buildConfigField(
                 "String",
                 "FIREBASE_TENANT_ID",
-                "\"${project.findProperty("FIREBASE_TENANT_ID") ?: ""}\"",
+                "\"${project.findProperty("FIREBASE_TENANT_ID") ?: "snapindex-vault-9p9pv"}\"",
             )
             buildConfigField(
                 "String",
@@ -103,6 +126,15 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
+            all { testTask ->
+                val testTmpDir =
+                    layout.buildDirectory
+                        .dir("tmp/test-tmp")
+                        .get()
+                        .asFile
+                testTask.doFirst { testTmpDir.mkdirs() }
+                testTask.systemProperty("java.io.tmpdir", testTmpDir.absolutePath)
+            }
         }
     }
 
@@ -115,6 +147,10 @@ android {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+tasks.matching { it.name.startsWith("kspPlay") }.configureEach {
+    mustRunAfter(tasks.matching { it.name.startsWith("kspFoss") })
 }
 
 detekt {
@@ -154,6 +190,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
@@ -171,12 +208,13 @@ dependencies {
     "playImplementation"(libs.mlkit.barcode.scanning)
     "playImplementation"(libs.guava.android)
 
-    // Strictly Play-flavor Google OAuth (Credential Manager) + Firebase Auth
+    // Strictly Play-flavor Google OAuth (Credential Manager) + Firebase Auth & Named Firestore DB
     "playImplementation"(libs.androidx.credentials)
     "playImplementation"(libs.androidx.credentials.play.services.auth)
     "playImplementation"(libs.google.identity.googleid)
     "playImplementation"(platform(libs.firebase.bom))
     "playImplementation"(libs.firebase.auth)
+    "playImplementation"(libs.firebase.firestore)
     "playImplementation"(libs.kotlinx.coroutines.play.services)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
@@ -189,13 +227,4 @@ dependencies {
     testImplementation(libs.androidx.room.testing)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
-}
-
-if (file("src/play/google-services.json").exists()) {
-    apply(plugin = "com.google.gms.google-services")
-    tasks.configureEach {
-        if (name.contains("Foss", ignoreCase = true) && name.contains("GoogleServices", ignoreCase = true)) {
-            enabled = false
-        }
-    }
 }

@@ -1,6 +1,6 @@
 SnapIndex 1.0.0 — Initial Release:
-• Offline incremental OCR + SQLite FTS5 full-text screenshot search
-• Auto-buckets (Receipts, Codes & Tickets, Chats, Links, Memes) & 1-tap entity chips
-• Glance widget, Quick Settings "Index & Pin Latest" tile, Share Target & Search shortcut
-• On-device Pro tools: semantic search, receipt CSV/Markdown export, 7/30d smart purge & vault
-• Zero INTERNET permission in FOSS builds, zero ads, zero trackers, Apache-2.0 open source
+• Offline incremental OCR & FTS5 search
+• Auto-buckets & 1-tap smart entity chips
+• Glance widget, Quick Settings tile & Share Target
+• On-device Pro tools, semantic search & vault
+• Zero internet in FOSS, zero ads, open source

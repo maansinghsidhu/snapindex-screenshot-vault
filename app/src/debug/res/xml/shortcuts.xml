@@ -9,6 +9,6 @@
         <intent
             android:action="io.appfactory.snapindex.action.SEARCH"
             android:targetClass="io.appfactory.snapindex.MainActivity"
-            android:targetPackage="io.appfactory.snapindex.debug" />
+            android:targetPackage="io.appfactory.snapindex" />
     </shortcut>
 </shortcuts>

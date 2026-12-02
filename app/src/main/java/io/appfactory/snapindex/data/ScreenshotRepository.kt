@@ -6,6 +6,7 @@ import io.appfactory.snapindex.domain.DemoDeck
 import io.appfactory.snapindex.domain.EntityExtractor
 import io.appfactory.snapindex.domain.SemanticEmbedder
 import io.appfactory.snapindex.domain.SmartEntity
+import io.appfactory.snapindex.domain.SnapBackupCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -25,6 +26,7 @@ data class SemanticHit(val entity: ScreenshotEntity, val score: Float, val reaso
 
 data class PurgeReport(val archived: Int, val deletedEntries: Int)
 
+@Suppress("TooManyFunctions")
 class ScreenshotRepository(
     internal val dao: ScreenshotDao,
     internal val database: SnapIndexDatabase? = null,
@@ -64,6 +66,24 @@ class ScreenshotRepository(
     }
 
     suspend fun indexedKeys(): Set<String> = withContext(Dispatchers.IO) { dao.allKeys().toSet() }
+
+    suspend fun allCardsSnapshot(): List<ScreenshotEntity> = withContext(Dispatchers.IO) { dao.allSnapshot() }
+
+    suspend fun importBackupCards(cards: List<SnapBackupCard>): Int = withContext(Dispatchers.IO) {
+        var imported = 0
+        cards.forEach { card ->
+            if (card.key.isNotBlank()) {
+                val entity = BackupEntityMapper.toEntity(card)
+                if (dao.insert(entity) != -1L) {
+                    imported++
+                }
+            }
+        }
+        if (imported > 0) {
+            database?.rebuildFts5(dao.allSnapshot())
+        }
+        imported
+    }
 
     suspend fun byKey(key: String): ScreenshotEntity? = withContext(Dispatchers.IO) { dao.byKey(key) }
 
