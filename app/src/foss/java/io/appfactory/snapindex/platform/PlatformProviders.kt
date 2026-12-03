@@ -17,4 +17,6 @@ object PlatformProviders {
         @Suppress("UNUSED_PARAMETER") repository: ScreenshotRepository,
         @Suppress("UNUSED_PARAMETER") settings: SettingsStore,
     ): CloudSyncRepository = PlatformCloudSyncRepository()
+
+    fun inAppReview(): InAppReviewHelper = PlatformInAppReviewHelper()
 }

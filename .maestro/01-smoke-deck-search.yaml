@@ -29,6 +29,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "RECOGNISED TEXT"
     timeout: 5000
+- takeScreenshot: "01b-card-detail"
 - tapOn: "Close card details"
 - extendedWaitUntil:
     visible: "SnapIndex"

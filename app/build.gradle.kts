@@ -203,10 +203,11 @@ dependencies {
     "fossImplementation"(libs.tesseract4android)
     "fossImplementation"(libs.zxing.core)
 
-    // Play: bundled ML Kit Text Recognition v2 + Barcode Scanning
+    // Play: bundled ML Kit Text Recognition v2 + Barcode Scanning + In-App Review
     "playImplementation"(libs.mlkit.text.recognition)
     "playImplementation"(libs.mlkit.barcode.scanning)
     "playImplementation"(libs.guava.android)
+    "playImplementation"("com.google.android.play:review-ktx:2.0.2")
 
     // Strictly Play-flavor Google OAuth (Credential Manager) + Firebase Auth & Named Firestore DB
     "playImplementation"(libs.androidx.credentials)

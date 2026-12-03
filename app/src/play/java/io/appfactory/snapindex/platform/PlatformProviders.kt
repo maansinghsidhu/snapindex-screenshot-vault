@@ -13,4 +13,6 @@ object PlatformProviders {
 
     fun cloudSync(context: Context, repository: ScreenshotRepository, settings: SettingsStore): CloudSyncRepository =
         PlatformCloudSyncRepository(context, repository, settings)
+
+    fun inAppReview(): InAppReviewHelper = PlatformInAppReviewHelper()
 }
