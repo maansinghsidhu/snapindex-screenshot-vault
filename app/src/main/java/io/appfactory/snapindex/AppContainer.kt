@@ -1,5 +1,6 @@
 package io.appfactory.snapindex
 
+import android.app.Activity
 import android.content.Context
 import androidx.glance.appwidget.updateAll
 import io.appfactory.snapindex.data.DataStoreSettingsStore
@@ -13,6 +14,7 @@ import io.appfactory.snapindex.platform.BiometricVaultLock
 import io.appfactory.snapindex.platform.CloudSyncRepository
 import io.appfactory.snapindex.platform.EntitlementRepository
 import io.appfactory.snapindex.platform.EntityActionHandler
+import io.appfactory.snapindex.platform.InAppReviewHelper
 import io.appfactory.snapindex.platform.LocalPreviewEntitlementRepository
 import io.appfactory.snapindex.platform.MediaStoreScreenshotSource
 import io.appfactory.snapindex.platform.PlatformProviders
@@ -38,7 +40,12 @@ data class AppPlatformDeps(
     val vaultLock: VaultLock,
     val purgeScheduler: PurgeScheduler,
     val refreshWidget: suspend () -> Unit = {},
+    val inAppReview: InAppReviewHelper = NoOpInAppReviewHelper,
 )
+
+private object NoOpInAppReviewHelper : InAppReviewHelper {
+    override fun requestReviewIfEligible(activity: Activity) = Unit
+}
 
 /** Lightweight manual DI container (fast builds, zero annotation bloat). Tests construct it with fakes. */
 class AppContainer(private val data: AppDataDeps, private val platform: AppPlatformDeps) {
@@ -53,6 +60,7 @@ class AppContainer(private val data: AppDataDeps, private val platform: AppPlatf
     val vaultLock: VaultLock get() = platform.vaultLock
     val purgeScheduler: PurgeScheduler get() = platform.purgeScheduler
     val refreshWidget: suspend () -> Unit get() = platform.refreshWidget
+    val inAppReview: InAppReviewHelper get() = platform.inAppReview
 
     companion object {
         fun create(context: Context): AppContainer {
@@ -85,6 +93,7 @@ class AppContainer(private val data: AppDataDeps, private val platform: AppPlatf
                     vaultLock = BiometricVaultLock(app),
                     purgeScheduler = WorkManagerPurgeScheduler(app),
                     refreshWidget = { runCatching { SnapIndexWidget().updateAll(app) } },
+                    inAppReview = PlatformProviders.inAppReview(),
                 ),
             )
         }

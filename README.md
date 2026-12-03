@@ -1,14 +1,19 @@
 # SnapIndex: Screenshot Search
 
+![SnapIndex Feature Graphic](fastlane/metadata/android/en-US/images/featureGraphic.png)
+
 > **Instant offline OCR search, actionable smart chips & editorial recall for your screenshots — zero ads, zero LLM bloat, zero login wall.**
 
 > **Languages:** English | [Español](docs/i18n/README.es.md) | [Português (Brasil)](docs/i18n/README.pt-BR.md) | [Français](docs/i18n/README.fr.md) | [Deutsch](docs/i18n/README.de.md) | [Italiano](docs/i18n/README.it.md) | [日本語](docs/i18n/README.ja.md) | [한국어](docs/i18n/README.ko.md) | [简体中文](docs/i18n/README.zh-CN.md) | [हिन्दी](docs/i18n/README.hi.md) | [Bahasa Indonesia](docs/i18n/README.id.md) | [Türkçe](docs/i18n/README.tr.md) | [العربية](docs/i18n/README.ar.md)
 
+[![Product Page](https://img.shields.io/badge/Website-Northfield%20Software-0F172A?logo=googlechrome&logoColor=white)](https://maansinghsidhu.github.io/northfield-software-ltd/apps/snapindex-screenshot-vault.html)
 [![Google Play](https://img.shields.io/badge/Google%20Play-SnapIndex-4F46E5?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=io.appfactory.snapindex)
 [![F-Droid](https://img.shields.io/badge/F--Droid-SnapIndex-1976D2?logo=fdroid&logoColor=white)](https://f-droid.org/packages/io.appfactory.snapindex/)
 [![IzzyOnDroid](https://img.shields.io/badge/IzzyOnDroid-SnapIndex-10B981?logo=android&logoColor=white)](https://apt.izzysoft.de/fdroid/index/apk/io.appfactory.snapindex)
 [![GitHub Releases](https://img.shields.io/badge/GitHub%20Releases-FOSS%20APK-18181B?logo=github&logoColor=white)](https://github.com/maansinghsidhu/snapindex-screenshot-vault/releases)
 [![License](https://img.shields.io/badge/License-Apache%202.0-10B981.svg)](LICENSE)
+
+Learn more on the [SnapIndex product page](https://maansinghsidhu.github.io/northfield-software-ltd/apps/snapindex-screenshot-vault.html) or download signed FOSS APKs directly from [GitHub Releases](https://github.com/maansinghsidhu/snapindex-screenshot-vault/releases).
 
 SnapIndex is a native Kotlin + Jetpack Compose Android app engineered around an **Editorial Index Card Deck** design identity (`io.appfactory.snapindex`). Built with warm Newsprint light and Press Room dark surfaces, Highlighter Mint and Electric Indigo entity pills, tactile swipe-to-archive physics, and bundled open-source typography (Instrument Serif, Newsreader, IBM Plex Sans, JetBrains Mono), it launches straight into your screenshot deck and search bar—isolating strictly to your Screenshots folder so your camera roll stays uncluttered.
 

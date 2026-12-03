@@ -647,6 +647,7 @@ private fun AboutGrowthPanel(onRate: () -> Unit, onShare: () -> Unit, onFeedback
 
 @Composable
 private fun DeveloperPreviewPanel(isPro: Boolean, onTier: (AppTier) -> Unit) {
+    if (!BuildConfig.DEBUG && BuildConfig.FLAVOR != "foss") return
     var expanded by rememberSaveable { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),
