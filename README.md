@@ -2,6 +2,14 @@
 
 ![SnapIndex Feature Graphic](fastlane/metadata/android/en-US/images/featureGraphic.png)
 
+<!-- SCREENSHOTS:START -->
+## Screenshots
+
+| Screen 1 | Screen 2 | Screen 3 | Screen 4 |
+| :---: | :---: | :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="210" alt="snapindex-screenshot-vault screenshot 1" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="210" alt="snapindex-screenshot-vault screenshot 2" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="210" alt="snapindex-screenshot-vault screenshot 3" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="210" alt="snapindex-screenshot-vault screenshot 4" /> |
+<!-- SCREENSHOTS:END -->
+
 > **Instant offline OCR search, actionable smart chips & editorial recall for your screenshots — zero ads, zero LLM bloat, zero login wall.**
 
 > **Languages:** English | [Español](docs/i18n/README.es.md) | [Português (Brasil)](docs/i18n/README.pt-BR.md) | [Français](docs/i18n/README.fr.md) | [Deutsch](docs/i18n/README.de.md) | [Italiano](docs/i18n/README.it.md) | [日本語](docs/i18n/README.ja.md) | [한국어](docs/i18n/README.ko.md) | [简体中文](docs/i18n/README.zh-CN.md) | [हिन्दी](docs/i18n/README.hi.md) | [Bahasa Indonesia](docs/i18n/README.id.md) | [Türkçe](docs/i18n/README.tr.md) | [العربية](docs/i18n/README.ar.md)
