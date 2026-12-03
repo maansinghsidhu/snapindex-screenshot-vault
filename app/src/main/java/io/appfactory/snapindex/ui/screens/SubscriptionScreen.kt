@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -53,11 +54,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.platform.AppTier
 import io.appfactory.snapindex.platform.BillingPlan
 import io.appfactory.snapindex.ui.theme.CardWhite
@@ -67,17 +70,21 @@ import io.appfactory.snapindex.ui.theme.ElectricIndigo
 import io.appfactory.snapindex.ui.theme.HighlighterMint
 import io.appfactory.snapindex.ui.theme.StampMonoStyle
 
-private data class PlanFeatureRow(val feature: String, val freeIncluded: Boolean, val proIncluded: Boolean = true)
+private data class PlanFeatureRow(
+    @StringRes val featureRes: Int,
+    val freeIncluded: Boolean,
+    val proIncluded: Boolean = true,
+)
 
 private val snapIndexFeatures =
     listOf(
-        PlanFeatureRow("Incremental Offline OCR & QR Scanning", freeIncluded = true),
-        PlanFeatureRow("SQLite FTS5 Search & Auto-Buckets", freeIncluded = true),
-        PlanFeatureRow("1-Tap Smart Entity Chips (OTP, Wi-Fi, Tracking)", freeIncluded = true),
-        PlanFeatureRow("Semantic Visual + Text Search (“blue sneakers”)", freeIncluded = false),
-        PlanFeatureRow("Receipt Extractor + CSV & Markdown Export", freeIncluded = false),
-        PlanFeatureRow("Auto-Expire Smart Purge Rules (7 / 30 days)", freeIncluded = false),
-        PlanFeatureRow("Biometric Private Vault + FLAG_SECURE Shield", freeIncluded = false),
+        PlanFeatureRow(R.string.sub_feature_ocr, freeIncluded = true),
+        PlanFeatureRow(R.string.sub_feature_fts5, freeIncluded = true),
+        PlanFeatureRow(R.string.sub_feature_chips, freeIncluded = true),
+        PlanFeatureRow(R.string.sub_feature_semantic, freeIncluded = false),
+        PlanFeatureRow(R.string.sub_feature_receipts, freeIncluded = false),
+        PlanFeatureRow(R.string.sub_feature_purge, freeIncluded = false),
+        PlanFeatureRow(R.string.sub_feature_vault, freeIncluded = false),
     )
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -134,13 +141,22 @@ fun SubscriptionScreen(
                 )
             }
             uiState.statusMessage?.let { status ->
+                val resolvedStatus =
+                    uiState.statusMessageRes?.let { res ->
+                        val planRes = uiState.statusPlanTitleRes
+                        if (planRes != null) {
+                            stringResource(res, stringResource(planRes))
+                        } else {
+                            stringResource(res)
+                        }
+                    } ?: status
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                     border = BorderStroke(1.dp, HighlighterMint),
                 ) {
                     Text(
-                        status,
+                        resolvedStatus,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(14.dp),
@@ -160,16 +176,19 @@ private fun SubscriptionTopBar(onBack: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         IconButton(onClick = onBack, modifier = Modifier.testTag("btn_sub_back")) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close Plans")
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.cd_close_plans),
+            )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                "ON-DEVICE PRO ARCHIVE · ZERO ADS",
+                stringResource(R.string.sub_eyebrow),
                 style = StampMonoStyle,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                "SnapIndex Plans",
+                stringResource(R.string.sub_title),
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -196,22 +215,24 @@ private fun CurrentPlanBannerCard(tier: AppTier, isFoss: Boolean) {
             ProEmblemIllustration(modifier = Modifier.size(60.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    if (isPro) "ACTIVE PLAN · PRO" else "CURRENT PLAN · FREE",
+                    stringResource(if (isPro) R.string.sub_banner_pro_tag else R.string.sub_banner_free_tag),
                     style = StampMonoStyle,
                     color = if (isPro) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    if (isPro) "SnapIndex Pro" else "SnapIndex Free",
+                    stringResource(if (isPro) R.string.sub_banner_pro_name else R.string.sub_banner_free_name),
                     style = MaterialTheme.typography.headlineSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    when {
-                        isPro -> "All semantic search, receipt export, purge & vault tools are unlocked."
-                        isFoss -> "Core offline OCR & FTS5 search are unlocked with zero ads."
-                        else -> "Upgrade anytime for semantic recall, expense exports & biometric vault."
-                    },
+                    stringResource(
+                        when {
+                            isPro -> R.string.sub_banner_pro_desc
+                            isFoss -> R.string.sub_banner_foss_desc
+                            else -> R.string.sub_banner_free_desc
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -259,10 +280,22 @@ private fun FeatureComparisonCard() {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Free vs. Pro", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                Text("FREE", style = StampMonoStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.sub_compare_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    stringResource(R.string.tier_free),
+                    style = StampMonoStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Spacer(Modifier.size(16.dp))
-                Text("PRO", style = StampMonoStyle, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(R.string.tier_pro),
+                    style = StampMonoStyle,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             snapIndexFeatures.forEach { item ->
@@ -272,13 +305,16 @@ private fun FeatureComparisonCard() {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        item.feature,
+                        stringResource(item.featureRes),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f),
                     )
                     Icon(
                         if (item.freeIncluded) Icons.Filled.Check else Icons.Filled.Remove,
-                        contentDescription = if (item.freeIncluded) "Included in Free" else "Not in Free",
+                        contentDescription =
+                        stringResource(
+                            if (item.freeIncluded) R.string.cd_included_free else R.string.cd_not_in_free,
+                        ),
                         tint =
                         if (item.freeIncluded) {
                             MaterialTheme.colorScheme.tertiary
@@ -290,7 +326,7 @@ private fun FeatureComparisonCard() {
                     Spacer(Modifier.size(12.dp))
                     Icon(
                         Icons.Filled.CheckCircle,
-                        contentDescription = "Included in Pro",
+                        contentDescription = stringResource(R.string.cd_included_pro),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp),
                     )
@@ -308,14 +344,17 @@ private fun FossEditionCard() {
         border = BorderStroke(1.dp, HighlighterMint),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("OPEN-SOURCE FOSS EDITION", style = StampMonoStyle, color = MaterialTheme.colorScheme.tertiary)
             Text(
-                "Zero Play Billing, zero trackers, 100% offline",
+                stringResource(R.string.sub_foss_eyebrow),
+                style = StampMonoStyle,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+            Text(
+                stringResource(R.string.sub_foss_title),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                "This open-source build contains zero proprietary billing libraries. You can explore every " +
-                    "Pro workflow tool locally from Settings → Developer & QA Preview.",
+                stringResource(R.string.sub_foss_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -327,7 +366,7 @@ private fun FossEditionCard() {
 @Composable
 private fun PlanSelectorSection(selectedPlan: BillingPlan, onSelectPlan: (BillingPlan) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Choose a Plan", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.sub_choose_plan), style = MaterialTheme.typography.titleLarge)
         BillingPlan.entries.forEach { plan ->
             val selected = plan == selectedPlan
             Card(
@@ -367,10 +406,10 @@ private fun PlanSelectorSection(selectedPlan: BillingPlan, onSelectPlan: (Billin
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text(plan.title, style = MaterialTheme.typography.titleMedium)
-                            plan.badge?.let { badge ->
+                            Text(stringResource(plan.titleRes), style = MaterialTheme.typography.titleMedium)
+                            plan.badgeRes?.let { badgeRes ->
                                 Text(
-                                    badge,
+                                    stringResource(badgeRes),
                                     style = StampMonoStyle,
                                     color = DeepInk,
                                     maxLines = 2,
@@ -383,10 +422,17 @@ private fun PlanSelectorSection(selectedPlan: BillingPlan, onSelectPlan: (Billin
                                 )
                             }
                         }
-                        Text("${plan.price} · ${plan.cadence}", style = CodeStyle)
+                        Text(
+                            stringResource(
+                                R.string.sub_plan_price_cadence_format,
+                                plan.price,
+                                stringResource(plan.cadenceRes),
+                            ),
+                            style = CodeStyle,
+                        )
                     }
                     Text(
-                        plan.summary,
+                        stringResource(plan.summaryRes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -413,9 +459,9 @@ private fun PlayPurchaseActions(
         ) {
             Text(
                 if (uiState.tier == AppTier.PRO) {
-                    "Switch / Upgrade Plan (${uiState.selectedPlan.title})"
+                    stringResource(R.string.sub_btn_switch_format, stringResource(uiState.selectedPlan.titleRes))
                 } else {
-                    "Upgrade to SnapIndex Pro · ${uiState.selectedPlan.price}"
+                    stringResource(R.string.sub_btn_upgrade_format, uiState.selectedPlan.price)
                 },
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -431,13 +477,21 @@ private fun PlayPurchaseActions(
                 enabled = !uiState.isProcessing,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_restore_purchases"),
             ) {
-                Text("Restore Purchases", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.sub_btn_restore),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             TextButton(
                 onClick = onManageSubscriptions,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_manage_subscription"),
             ) {
-                Text("Manage Subscription", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.sub_btn_manage),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -454,13 +508,13 @@ private fun LegalFooterLinks(onOpenPrivacy: () -> Unit, onOpenTerms: () -> Unit)
             onClick = onOpenPrivacy,
             modifier = Modifier.heightIn(min = 48.dp).testTag("link_sub_privacy"),
         ) {
-            Text("Privacy Policy")
+            Text(stringResource(R.string.settings_btn_privacy_policy))
         }
         TextButton(
             onClick = onOpenTerms,
             modifier = Modifier.heightIn(min = 48.dp).testTag("link_sub_terms"),
         ) {
-            Text("Terms of Service")
+            Text(stringResource(R.string.settings_btn_terms_service))
         }
     }
 }
@@ -473,6 +527,6 @@ private fun openPlaySubscriptions(context: Context): String? {
         context.startActivity(intent)
         null
     }.getOrElse {
-        "Open Google Play → Payments & subscriptions to manage subscriptions."
+        context.getString(R.string.sub_manage_fallback)
     }
 }

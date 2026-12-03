@@ -1,5 +1,7 @@
 package io.appfactory.snapindex.platform
 
+import androidx.annotation.StringRes
+import io.appfactory.snapindex.R
 import kotlinx.coroutines.flow.StateFlow
 
 enum class AppTier {
@@ -39,6 +41,42 @@ enum class BillingPlan(
         cadence = "one-time",
         summary = "Pay once and keep every on-device Pro workflow tool forever.",
     ),
+    ;
+
+    @get:StringRes
+    val titleRes: Int
+        get() =
+            when (this) {
+                MONTHLY -> R.string.plan_monthly_title
+                YEARLY -> R.string.plan_yearly_title
+                LIFETIME -> R.string.plan_lifetime_title
+            }
+
+    @get:StringRes
+    val cadenceRes: Int
+        get() =
+            when (this) {
+                MONTHLY -> R.string.plan_monthly_cadence
+                YEARLY -> R.string.plan_yearly_cadence
+                LIFETIME -> R.string.plan_lifetime_cadence
+            }
+
+    @get:StringRes
+    val summaryRes: Int
+        get() =
+            when (this) {
+                MONTHLY -> R.string.plan_monthly_summary
+                YEARLY -> R.string.plan_yearly_summary
+                LIFETIME -> R.string.plan_lifetime_summary
+            }
+
+    @get:StringRes
+    val badgeRes: Int?
+        get() =
+            when (this) {
+                YEARLY -> R.string.plan_yearly_badge
+                else -> null
+            }
 }
 
 /**

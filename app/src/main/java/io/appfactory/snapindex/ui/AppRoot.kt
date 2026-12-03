@@ -1,5 +1,6 @@
 package io.appfactory.snapindex.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,12 +45,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.appfactory.snapindex.AppContainer
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.ui.components.CardDetailSheet
 import io.appfactory.snapindex.ui.components.LegalDocKind
 import io.appfactory.snapindex.ui.components.LegalDocumentSheet
@@ -134,6 +137,7 @@ private fun AppRootEffects(
     focusCardKey: String?,
     message: SnackMessage?,
 ) {
+    val context = LocalContext.current
     LaunchedEffect(focusSearchSignal) {
         if (focusSearchSignal > 0) {
             viewModel.openSearch()
@@ -147,10 +151,19 @@ private fun AppRootEffects(
     }
     LaunchedEffect(message) {
         val msg = message ?: return@LaunchedEffect
+        val resolvedText =
+            msg.textRes?.let { res ->
+                when (msg.formatArgs.size) {
+                    0 -> context.getString(res)
+                    1 -> context.getString(res, msg.formatArgs[0])
+                    2 -> context.getString(res, msg.formatArgs[0], msg.formatArgs[1])
+                    else -> msg.text
+                }
+            } ?: msg.text
         val result =
             snackbar.showSnackbar(
-                msg.text,
-                actionLabel = if (msg.undoKey != null) "Undo" else null,
+                resolvedText,
+                actionLabel = if (msg.undoKey != null) context.getString(R.string.action_undo) else null,
                 duration = SnackbarDuration.Short,
             )
         if (result == SnackbarResult.ActionPerformed && msg.undoKey != null) viewModel.restore(msg.undoKey)
@@ -219,7 +232,10 @@ private fun AuthOverlayHost(state: SnapUiState, viewModel: SnapIndexViewModel, c
             authVm.consumeCompletion()
             authVm.resetSession()
             viewModel.closeOverlay()
-            viewModel.showMessage("Signed in & synced your screenshot index.")
+            viewModel.showResMessage(
+                R.string.msg_signed_in_synced,
+                "Signed in & synced your screenshot index.",
+            )
         }
     }
     LaunchedEffect(authState.accountDeletedAfterReauth) {
@@ -227,7 +243,10 @@ private fun AuthOverlayHost(state: SnapUiState, viewModel: SnapIndexViewModel, c
             authVm.consumeCompletion()
             authVm.resetSession()
             viewModel.closeOverlay()
-            viewModel.showMessage("Account permanently deleted. Continuing in offline mode.")
+            viewModel.showResMessage(
+                R.string.msg_account_deleted,
+                "Account permanently deleted. Continuing in offline mode.",
+            )
         }
     }
 
@@ -281,7 +300,7 @@ private fun SnapBottomBar(current: Tab, onSelect: (Tab) -> Unit) {
                 selected = current == tab,
                 onClick = { onSelect(tab) },
                 icon = { Icon(tab.icon(), contentDescription = null) },
-                label = { Text(tab.title(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(tab.titleRes()), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.testTag("nav_${tab.name.lowercase()}"),
             )
         }
@@ -299,7 +318,7 @@ private fun SnapNavRail(current: Tab, onSelect: (Tab) -> Unit) {
                 selected = current == tab,
                 onClick = { onSelect(tab) },
                 icon = { Icon(tab.icon(), contentDescription = null) },
-                label = { Text(tab.title(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(stringResource(tab.titleRes()), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.testTag("nav_${tab.name.lowercase()}"),
             )
         }
@@ -315,10 +334,19 @@ private fun Masthead(state: SnapUiState, onBadge: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("SnapIndex", style = MaterialTheme.typography.headlineLarge)
-                val pinSummary = if (state.pinnedCount > 0) " · ${state.pinnedCount} pinned" else ""
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
+                val summary =
+                    if (state.pinnedCount > 0) {
+                        stringResource(
+                            R.string.masthead_summary_pinned_format,
+                            state.allActive.size,
+                            state.pinnedCount,
+                        )
+                    } else {
+                        stringResource(R.string.masthead_summary_format, state.allActive.size)
+                    }
                 Text(
-                    "${state.allActive.size} CARDS$pinSummary · OFFLINE INDEX",
+                    summary,
                     style = StampMonoStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -338,10 +366,11 @@ private fun Masthead(state: SnapUiState, onBadge: () -> Unit) {
     }
 }
 
-private fun Tab.title(): String = when (this) {
-    Tab.DECK -> "Deck"
-    Tab.TOOLS -> "Tools"
-    Tab.SETTINGS -> "Settings"
+@StringRes
+private fun Tab.titleRes(): Int = when (this) {
+    Tab.DECK -> R.string.nav_deck
+    Tab.TOOLS -> R.string.nav_tools
+    Tab.SETTINGS -> R.string.nav_settings
 }
 
 private fun Tab.icon() = when (this) {

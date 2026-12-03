@@ -48,10 +48,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.domain.ScreenshotBucket
 import io.appfactory.snapindex.ui.components.IndexCard
 import io.appfactory.snapindex.ui.components.SwipeToArchive
@@ -143,67 +145,96 @@ private fun SearchHeader(state: SnapUiState, vm: SnapIndexViewModel, searchFocus
             singleLine = true,
             placeholder = {
                 Text(
-                    if (state.semanticMode) {
-                        "Describe it: “blue sneakers”, “sushi receipt”"
-                    } else {
-                        "Search text inside screenshots"
-                    },
+                    stringResource(
+                        if (state.semanticMode) {
+                            R.string.search_placeholder_semantic
+                        } else {
+                            R.string.search_placeholder_default
+                        },
+                    ),
                 )
             },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
                     IconButton(onClick = { vm.setQuery("") }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_clear_search))
                     }
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             shape = MaterialTheme.shapes.extraLarge,
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                FilterChip(
-                    selected = state.semanticMode && state.isPro,
-                    onClick = vm::toggleSemantic,
-                    label = {
-                        Text(
-                            if (state.isPro) "Semantic search" else "Semantic search · Pro",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
-                )
-            }
-            if (state.semanticMode && state.isPro && state.query.isBlank()) {
-                items(listOf("blue sneakers", "sushi receipt", "boarding gate")) { suggestion ->
-                    AssistChip(
-                        onClick = { vm.setQuery(suggestion) },
-                        label = { Text(suggestion) },
+        SemanticFilterRow(state = state, vm = vm)
+        BucketFilterRow(state = state, vm = vm)
+    }
+}
+
+@Composable
+private fun SemanticFilterRow(state: SnapUiState, vm: SnapIndexViewModel) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            FilterChip(
+                selected = state.semanticMode && state.isPro,
+                onClick = vm::toggleSemantic,
+                label = {
+                    Text(
+                        stringResource(
+                            if (state.isPro) R.string.chip_semantic_search else R.string.chip_semantic_search_pro,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                }
+                },
+                leadingIcon = { Icon(Icons.Filled.AutoAwesome, contentDescription = null) },
+            )
+        }
+        if (state.semanticMode && state.isPro && state.query.isBlank()) {
+            val suggestions =
+                listOf(
+                    R.string.semantic_suggestion_sneakers,
+                    R.string.semantic_suggestion_sushi,
+                    R.string.semantic_suggestion_gate,
+                )
+            items(suggestions) { suggestionRes ->
+                val suggestion = stringResource(suggestionRes)
+                AssistChip(
+                    onClick = { vm.setQuery(suggestion) },
+                    label = { Text(suggestion) },
+                )
             }
         }
-        LazyRow(
-            modifier = Modifier.edgeToEdgeBleed(16.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item {
-                FilterChip(
-                    selected = state.bucket == null,
-                    onClick = { vm.selectBucket(null) },
-                    label = { Text("All ${state.allActive.size}") },
-                )
-            }
-            items(ScreenshotBucket.entries.filter { it != ScreenshotBucket.OTHER }) { bucket ->
-                FilterChip(
-                    selected = state.bucket == bucket,
-                    onClick = { vm.selectBucket(if (state.bucket == bucket) null else bucket) },
-                    label = { Text("${bucket.label} ${state.bucketCounts[bucket] ?: 0}") },
-                )
-            }
+    }
+}
+
+@Composable
+private fun BucketFilterRow(state: SnapUiState, vm: SnapIndexViewModel) {
+    LazyRow(
+        modifier = Modifier.edgeToEdgeBleed(16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            FilterChip(
+                selected = state.bucket == null,
+                onClick = { vm.selectBucket(null) },
+                label = { Text(stringResource(R.string.filter_all_count_format, state.allActive.size)) },
+            )
+        }
+        items(ScreenshotBucket.entries.filter { it != ScreenshotBucket.OTHER }) { bucket ->
+            FilterChip(
+                selected = state.bucket == bucket,
+                onClick = { vm.selectBucket(if (state.bucket == bucket) null else bucket) },
+                label = {
+                    Text(
+                        stringResource(
+                            R.string.filter_bucket_count_format,
+                            stringResource(bucket.labelRes),
+                            state.bucketCounts[bucket] ?: 0,
+                        ),
+                    )
+                },
+            )
         }
     }
 }
@@ -222,7 +253,7 @@ private fun Modifier.edgeToEdgeBleed(horizontalPadding: Dp): Modifier = layout {
 private fun IndexingBanner(done: Int, total: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            "Indexing $done / $total screenshots…",
+            stringResource(R.string.indexing_progress_format, done, total),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -244,18 +275,19 @@ private fun PermissionBanner(demoEnabled: Boolean, onGrant: () -> Unit) {
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                if (demoEnabled) "OFFLINE DEMO DECK ACTIVE" else "SCREENSHOTS ACCESS NEEDED",
+                stringResource(
+                    if (demoEnabled) R.string.banner_demo_active else R.string.banner_access_needed,
+                ),
                 style = StampMonoStyle,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                "Grant Screenshots access to index your real Screenshots folder — camera roll stays untouched " +
-                    "and nothing leaves your phone.",
+                stringResource(R.string.banner_permission_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Index my screenshots")
+                Text(stringResource(R.string.action_index_screenshots))
             }
         }
     }
@@ -284,7 +316,9 @@ private fun EmptyDeckCard(
         ) {
             EmptyDeckIllustration(modifier = Modifier.size(64.dp))
             Text(
-                if (hasFilter) "No matching cards" else "Your index deck is clear",
+                stringResource(
+                    if (hasFilter) R.string.empty_deck_title_filtered else R.string.empty_deck_title_clear,
+                ),
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
@@ -307,12 +341,14 @@ private fun EmptyDeckCard(
     }
 }
 
+@Composable
 private fun emptyDeckBody(state: SnapUiState, hasHiddenCards: Boolean): String = when {
-    state.query.isNotBlank() -> "No indexed screenshots matched “${state.query}”."
-    state.bucket != null -> "No active cards filed under ${state.bucket.label}."
-    state.hasPermission && hasHiddenCards -> "All indexed cards are filed in Archive or Private Vault."
-    state.hasPermission -> "No screenshots found in your Screenshots folder yet. Take a screenshot or re-index."
-    else -> "Index your Screenshots folder or turn on the interactive demo deck to explore."
+    state.query.isNotBlank() -> stringResource(R.string.empty_deck_no_query_match_format, state.query)
+    state.bucket != null ->
+        stringResource(R.string.empty_deck_no_bucket_format, stringResource(state.bucket.labelRes))
+    state.hasPermission && hasHiddenCards -> stringResource(R.string.empty_deck_all_hidden)
+    state.hasPermission -> stringResource(R.string.empty_deck_no_screenshots)
+    else -> stringResource(R.string.empty_deck_onboarding)
 }
 
 @Composable
@@ -328,19 +364,19 @@ private fun EmptyDeckAction(
 ) {
     when {
         hasFilter -> OutlinedButton(onClick = onClearFilters, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Clear filters")
+            Text(stringResource(R.string.action_clear_filters))
         }
         !state.demoEnabled -> Button(onClick = onEnableDemo, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Load demo deck")
+            Text(stringResource(R.string.action_load_demo_deck))
         }
         !state.hasPermission -> Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Index my screenshots")
+            Text(stringResource(R.string.action_index_screenshots))
         }
         hasHiddenCards -> OutlinedButton(onClick = onOpenTools, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Open Tools & Archive")
+            Text(stringResource(R.string.action_open_tools_archive))
         }
         else -> OutlinedButton(onClick = onReindex, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Re-index screenshots")
+            Text(stringResource(R.string.action_reindex_screenshots))
         }
     }
 }

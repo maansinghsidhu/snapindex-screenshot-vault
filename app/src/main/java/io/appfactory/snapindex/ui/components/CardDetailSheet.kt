@@ -53,8 +53,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.data.ScreenshotEntity
 import io.appfactory.snapindex.domain.ReceiptData
 import io.appfactory.snapindex.domain.ReceiptExtractor
@@ -143,7 +145,11 @@ private fun CardDetailContent(
         DetailHeader(entity = entity, onDismiss = onDismiss)
         DetailVisualPreview(entity = entity, fullBitmap = fullBitmap)
         if (allEntities.isNotEmpty()) {
-            Text("SMART ACTIONS", style = StampMonoStyle, color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.detail_smart_actions),
+                style = StampMonoStyle,
+                color = MaterialTheme.colorScheme.primary,
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 allEntities.forEach { e -> EntityPill(e, onClick = { onEntity(e) }) }
             }
@@ -162,7 +168,7 @@ private fun CardDetailContent(
         val tags = entity.tags.split(' ').filter { it.isNotBlank() }
         if (tags.isNotEmpty()) {
             Text(
-                "Visual concepts: ${tags.joinToString(" · ")}",
+                stringResource(R.string.detail_visual_concepts_format, tags.joinToString(" · ")),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -184,7 +190,7 @@ private fun DetailVisualPreview(entity: ScreenshotEntity, fullBitmap: androidx.c
     if (fullBitmap != null) {
         Image(
             bitmap = fullBitmap,
-            contentDescription = "Full screenshot for ${entity.name}",
+            contentDescription = stringResource(R.string.cd_full_screenshot_format, entity.name),
             contentScale = ContentScale.Fit,
             modifier =
             Modifier
@@ -200,11 +206,9 @@ private fun DetailVisualPreview(entity: ScreenshotEntity, fullBitmap: androidx.c
         ) {
             CardVisualBadge(entity = entity, sizeDp = 72)
             Text(
-                if (entity.isDemo) {
-                    "Interactive demo card — test actions, search and exports."
-                } else {
-                    "On-device indexed card"
-                },
+                stringResource(
+                    if (entity.isDemo) R.string.detail_demo_card_hint else R.string.detail_local_card_hint,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
@@ -220,8 +224,12 @@ private fun DetailHeader(entity: ScreenshotEntity, onDismiss: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
+            val bucketLabel = stringResource(entity.bucketEnum.labelRes).uppercase()
             Text(
-                "${entity.bucketEnum.label.uppercase()} · ${if (entity.isDemo) "DEMO" else "LOCAL"}",
+                stringResource(
+                    if (entity.isDemo) R.string.detail_header_demo_format else R.string.detail_header_local_format,
+                    bucketLabel,
+                ),
                 style = StampMonoStyle,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -233,7 +241,7 @@ private fun DetailHeader(entity: ScreenshotEntity, onDismiss: () -> Unit) {
             )
         }
         IconButton(onClick = onDismiss) {
-            Icon(Icons.Filled.Close, contentDescription = "Close card details")
+            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_close_card_details))
         }
     }
 }
@@ -247,7 +255,11 @@ private fun ReceiptBreakdownCard(receipt: ReceiptData) {
         border = BorderStroke(1.dp, HighlighterMint.copy(alpha = 0.6f)),
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("EXTRACTED RECEIPT · PRO", style = StampMonoStyle, color = MaterialTheme.colorScheme.tertiary)
+            Text(
+                stringResource(R.string.detail_receipt_badge),
+                style = StampMonoStyle,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
             Text(
                 receipt.merchant,
                 style = MaterialTheme.typography.titleMedium,
@@ -259,9 +271,22 @@ private fun ReceiptBreakdownCard(receipt: ReceiptData) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text("Date: ${receipt.date ?: "—"}", style = MaterialTheme.typography.bodySmall)
-                Text("Tax: ${receipt.tax?.toPlainString() ?: "—"}", style = CodeStyle)
-                Text("${receipt.currency} ${receipt.total.toPlainString()}", style = CodeStyle)
+                Text(
+                    stringResource(R.string.detail_receipt_date_format, receipt.date?.toString() ?: "—"),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    stringResource(R.string.detail_receipt_tax_format, receipt.tax?.toPlainString() ?: "—"),
+                    style = CodeStyle,
+                )
+                Text(
+                    stringResource(
+                        R.string.detail_receipt_currency_total_format,
+                        receipt.currency,
+                        receipt.total.toPlainString(),
+                    ),
+                    style = CodeStyle,
+                )
             }
         }
     }
@@ -271,7 +296,7 @@ private fun ReceiptBreakdownCard(receipt: ReceiptData) {
 private fun OcrTextSection(text: String, copiedAll: Boolean, onCopyAll: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "RECOGNISED TEXT",
+            stringResource(R.string.detail_recognised_text),
             style = StampMonoStyle,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
@@ -283,7 +308,7 @@ private fun OcrTextSection(text: String, copiedAll: Boolean, onCopyAll: () -> Un
                     contentDescription = null,
                     modifier = Modifier.padding(end = 4.dp),
                 )
-                Text(if (copiedAll) "Copied text" else "Copy all")
+                Text(stringResource(if (copiedAll) R.string.detail_copied_text else R.string.detail_copy_all))
             }
         }
     }
@@ -297,7 +322,7 @@ private fun OcrTextSection(text: String, copiedAll: Boolean, onCopyAll: () -> Un
     ) {
         SelectionContainer {
             Text(
-                text.ifBlank { "No text recognised — indexed by visual concepts." },
+                text.ifBlank { stringResource(R.string.detail_no_text_body) },
                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Newsreader),
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -326,7 +351,7 @@ private fun DetailActionsRow(
                     modifier = Modifier.padding(end = 6.dp),
                 )
                 Text(
-                    if (entity.pinned) "Unpin" else "Pin widget",
+                    stringResource(if (entity.pinned) R.string.action_unpin else R.string.action_pin_widget),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -341,11 +366,13 @@ private fun DetailActionsRow(
                     modifier = Modifier.padding(end = 6.dp),
                 )
                 Text(
-                    when {
-                        entity.vaulted -> "Unvault"
-                        isPro -> "Move to vault"
-                        else -> "Vault · Pro"
-                    },
+                    stringResource(
+                        when {
+                            entity.vaulted -> R.string.action_unvault
+                            isPro -> R.string.action_move_to_vault
+                            else -> R.string.action_vault_pro
+                        },
+                    ),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -357,14 +384,18 @@ private fun DetailActionsRow(
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
                 Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                Text("Share OCR", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.action_share_ocr), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onArchiveOrRestore,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
                 Icon(Icons.Filled.Archive, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                Text(if (entity.archived) "Restore" else "Archive", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(if (entity.archived) R.string.action_restore else R.string.action_archive),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -386,10 +417,14 @@ private fun shareCardText(context: Context, entity: ScreenshotEntity): String? {
             .putExtra(Intent.EXTRA_SUBJECT, entity.name)
             .putExtra(Intent.EXTRA_TEXT, payload)
     return runCatching {
-        context.startActivity(Intent.createChooser(send, "Share card text").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(
+            Intent
+                .createChooser(send, context.getString(R.string.chooser_share_card_text))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
         null
     }.getOrElse {
-        "Unable to open share sheet"
+        context.getString(R.string.error_share_sheet)
     }
 }
 

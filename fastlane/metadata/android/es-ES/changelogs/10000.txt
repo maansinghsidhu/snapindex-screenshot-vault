@@ -1,0 +1,6 @@
+SnapIndex 1.0.0 — Lanzamiento inicial:
+• OCR incremental sin conexión y búsqueda FTS5
+• Carpetas auto y chips inteligentes en 1 toque
+• Widget Glance, mosaico rápido y Compartir
+• Herramientas Pro locales, búsqueda semántica y bóveda
+• Cero internet en FOSS, sin anuncios, código abierto

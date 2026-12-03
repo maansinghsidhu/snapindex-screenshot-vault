@@ -1,0 +1,6 @@
+SnapIndex 1.0.0 — Lançamento inicial:
+• OCR incremental offline e busca FTS5
+• Pastas automáticas e chips inteligentes em 1 toque
+• Widget Glance, bloco rápido e Compartilhar
+• Ferramentas Pro locais, busca semântica e cofre
+• Zero internet no FOSS, sem anúncios, código aberto

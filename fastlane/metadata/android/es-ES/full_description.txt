@@ -1,0 +1,27 @@
+Busca texto en capturas sin conexión con SnapIndex — la alternativa rápida y de código abierto a Pixel Screenshots diseñada para cualquier teléfono Android.
+
+Encuentra recibos en capturas, saca códigos 2FA, abre tarjetas de embarque y busca chats guardados en milisegundos — sin subidas a la nube, sin registro obligatorio y sin modelos de IA de varios GB que agotan la batería. SnapIndex funciona como un organizador de capturas y mazo OCR para Android, leyendo únicamente tu carpeta de Capturas para que tu carrete personal permanezca privado y ordenado.
+
+ORGANIZADOR Y OCR DE CAPTURAS GRATIS Y SIN CONEXIÓN
+• Indexador OCR incremental rápido: Reconoce texto y códigos QR directamente en tu dispositivo usando motores locales ligeros con cero dependencia de internet.
+• Búsqueda instantánea de texto completo (FTS5): Impulsada por SQLite FTS5 para encontrar palabras exactas, números de pedido, códigos de seguimiento y fragmentos en todo tu mazo.
+• Carpetas de índice automáticas: Clasifica automáticamente tus capturas en Recibos, Códigos y entradas, Chats, Enlaces, Memes y Otros.
+• Chips de entidades inteligentes y accionables: Detecta códigos OTP, cupones promocionales, números de seguimiento, códigos QR de Wi-Fi, enlaces URL, teléfonos, correos y fechas de eventos para copiar, conectar al Wi-Fi, abrir enlaces o llamar en un toque.
+• Mazo editorial táctil de fichas: Temas Papel prensa claro y Redacción oscuro con física de deslizar para archivar, controles de restaurar/eliminar e inicio sin cuenta.
+
+EXTRAS NATIVOS DE ANDROID
+• Widget Glance para pantalla de inicio: Fija una tarjeta de embarque, entrada QR o cupón activo directamente en tu pantalla de inicio junto a una barra de búsqueda en 1 toque.
+• Mosaico de Ajustes rápidos: Toca «Indexar y fijar última captura» desde Ajustes rápidos para indexar y fijar tu captura más reciente al instante.
+• Destino de compartir y acceso directo: Comparte una o varias imágenes desde cualquier app directo a SnapIndex, o mantén pulsado el icono para ir directo a Buscar capturas.
+
+HERRAMIENTAS PRO EN EL DISPOSITIVO
+• Búsqueda semántica por conceptos: El índice semántico ligero en el dispositivo encuentra conceptos como «zapatillas azules» o «recibo sushi» con notas claras del motivo de coincidencia — sin sobrecalentamiento de LLM pesados.
+• Extractor de recibos y gastos + Exportación CSV/Markdown: Extrae comercio, fecha, impuestos, total y divisa de capturas de recibos y exporta a CSV o Markdown en un toque.
+• Reglas de purga inteligente por caducidad: Archiva automáticamente códigos 2FA temporales, seguimientos de envío y tickets de estacionamiento tras 7 o 30 días manteniendo intactas tus imágenes originales.
+• Bóveda privada biométrica: Bloquea capturas financieras o documentos sensibles tras la biometría del dispositivo, ocultándolos del mazo principal, la búsqueda, el widget y las exportaciones.
+
+100 % PRIVACIDAD Y CÓDIGO ABIERTO
+• Arquitectura Offline-First: Diseñada sin conexión primero con cero permiso INTERNET en compilaciones FOSS — tus capturas, texto OCR e índice permanecen en tu dispositivo, con copia y restauración JSON portable.
+• Sincronización en la nube opcional (Google Play): Inicia sesión opcionalmente con Google o Correo/Contraseña para respaldar los metadatos de tu índice y preferencias — o sigue sin conexión para siempre y elimina tu cuenta cuando quieras en Ajustes.
+• Cero anuncios, cero rastreadores, cero registro obligatorio: Sin SDK de analíticas, sin redes publicitarias y sin creación forzada de cuentas.
+• Código abierto (Apache-2.0): Código Kotlin y Jetpack Compose auditable con compilaciones FOSS reproducibles.

@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.platform.AuthProvider
 import io.appfactory.snapindex.ui.theme.CardWhite
 import io.appfactory.snapindex.ui.theme.ElectricIndigo
@@ -115,12 +117,15 @@ fun AuthScreen(
             if (!isReauth || uiState.reauthProvider == AuthProvider.GOOGLE_FIREBASE) {
                 GooglePrimaryButton(
                     isLoading = uiState.isLoading,
-                    label = if (isReauth) "Verify with Google" else "Continue with Google",
+                    label =
+                    stringResource(
+                        if (isReauth) R.string.auth_btn_verify_google else R.string.auth_btn_continue_google,
+                    ),
                     onClick = onContinueWithGoogle,
                 )
             }
             if (!isReauth) {
-                EditorialDividerLabel("OR CONTINUE WITH EMAIL")
+                EditorialDividerLabel(stringResource(R.string.auth_divider_email))
             }
             AuthEmailFormCard(
                 uiState = uiState,
@@ -133,24 +138,44 @@ fun AuthScreen(
                 onSubmitEmail = onSubmitEmail,
                 onForgotPassword = onForgotPassword,
             )
-            uiState.errorMessage?.let { msg -> AuthFeedbackBanner(msg, isError = true) }
-            uiState.infoMessage?.let { msg -> AuthFeedbackBanner(msg, isError = false) }
+            AuthFeedbackSection(uiState = uiState)
             OutlinedButton(
                 onClick = onContinueOffline,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_continue_offline"),
             ) {
                 Text(
-                    if (isReauth) "Cancel & Keep Account" else "Continue Without Account (Offline Mode)",
+                    stringResource(
+                        if (isReauth) R.string.auth_btn_cancel_keep else R.string.auth_btn_continue_offline,
+                    ),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
-                "Core OCR, search, smart entity pills & local backup stay 100% available offline without signing in.",
+                stringResource(R.string.auth_offline_footnote),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun AuthFeedbackSection(uiState: AuthUiState) {
+    uiState.errorMessage?.let { msg ->
+        val resolvedError = uiState.errorMessageRes?.let { stringResource(it) } ?: msg
+        AuthFeedbackBanner(resolvedError, isError = true)
+    }
+    uiState.infoMessage?.let { msg ->
+        val resolvedInfo =
+            uiState.infoMessageRes?.let { res ->
+                when (uiState.infoMessageArgs.size) {
+                    0 -> stringResource(res)
+                    1 -> stringResource(res, uiState.infoMessageArgs[0])
+                    else -> msg
+                }
+            } ?: msg
+        AuthFeedbackBanner(resolvedInfo, isError = false)
     }
 }
 
@@ -162,16 +187,19 @@ private fun AuthTopBar(isReauth: Boolean, onBack: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Return to Settings")
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.cd_auth_back),
+            )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                if (isReauth) "SECURITY VERIFICATION" else "OPTIONAL CLOUD SYNC",
+                stringResource(if (isReauth) R.string.auth_eyebrow_reauth else R.string.auth_eyebrow_sync),
                 style = StampMonoStyle,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                if (isReauth) "Verify Sign-In" else "SnapIndex Account",
+                stringResource(if (isReauth) R.string.auth_title_reauth else R.string.auth_title_account),
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -197,24 +225,21 @@ private fun AuthHeroCard(isReauth: Boolean, isCreate: Boolean) {
             SnapIndexAuthHeroIllustration(modifier = Modifier.size(88.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    when {
-                        isReauth -> "Confirm before deleting"
-                        isCreate -> "Back up your index deck"
-                        else -> "Sync across your devices"
-                    },
+                    stringResource(
+                        when {
+                            isReauth -> R.string.auth_hero_title_reauth
+                            isCreate -> R.string.auth_hero_title_create
+                            else -> R.string.auth_hero_title_signin
+                        },
+                    ),
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    when {
-                        isReauth ->
-                            "Confirm your recent sign-in so SnapIndex can safely erase cloud backups and close " +
-                                "your account."
-                        else ->
-                            "Optional cloud sync saves your OCR index metadata, smart tags, pins, and rules — " +
-                                "raw screenshot photos never leave your phone."
-                    },
+                    stringResource(
+                        if (isReauth) R.string.auth_hero_body_reauth else R.string.auth_hero_body_sync,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -283,13 +308,13 @@ private fun AuthModeSelector(isCreate: Boolean, onSwitchMode: (Boolean) -> Unit)
         FilterChip(
             selected = !isCreate,
             onClick = { onSwitchMode(false) },
-            label = { Text("Sign In", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            label = { Text(stringResource(R.string.auth_tab_signin), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             modifier = Modifier.testTag("tab_auth_signin"),
         )
         FilterChip(
             selected = isCreate,
             onClick = { onSwitchMode(true) },
-            label = { Text("Create Account", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            label = { Text(stringResource(R.string.auth_tab_create), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             modifier = Modifier.testTag("tab_auth_signup"),
         )
     }
@@ -355,7 +380,7 @@ private fun AuthEmailFormCard(
                 OutlinedTextField(
                     value = uiState.displayName,
                     onValueChange = onDisplayNameChange,
-                    label = { Text("Name (optional)") },
+                    label = { Text(stringResource(R.string.auth_label_name)) },
                     leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -366,7 +391,7 @@ private fun AuthEmailFormCard(
                 value = uiState.email,
                 onValueChange = onEmailChange,
                 enabled = !isReauth,
-                label = { Text("Email address") },
+                label = { Text(stringResource(R.string.auth_label_email)) },
                 leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null) },
                 singleLine = true,
                 keyboardOptions =
@@ -401,7 +426,13 @@ private fun PasswordOutlinedField(
     OutlinedTextField(
         value = uiState.password,
         onValueChange = onPasswordChange,
-        label = { Text(if (isCreate) "Password (min 6 characters)" else "Password") },
+        label = {
+            Text(
+                stringResource(
+                    if (isCreate) R.string.auth_label_password_create else R.string.auth_label_password,
+                ),
+            )
+        },
         leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
         trailingIcon = {
             IconButton(
@@ -409,7 +440,9 @@ private fun PasswordOutlinedField(
                 modifier = Modifier.testTag("btn_toggle_password"),
             ) {
                 val toggleDesc =
-                    if (uiState.isPasswordVisible) "Hide password" else "Show password"
+                    stringResource(
+                        if (uiState.isPasswordVisible) R.string.cd_hide_password else R.string.cd_show_password,
+                    )
                 Icon(
                     if (uiState.isPasswordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                     contentDescription = toggleDesc,
@@ -431,7 +464,7 @@ private fun PasswordOutlinedField(
                 enabled = !uiState.isLoading,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_forgot_password"),
             ) {
-                Text("Forgot password?")
+                Text(stringResource(R.string.auth_btn_forgot_password))
             }
         }
     }
@@ -441,11 +474,13 @@ private fun PasswordOutlinedField(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_auth_submit"),
     ) {
         Text(
-            when {
-                isReauth -> "Verify & Permanently Delete"
-                isCreate -> "Create Account"
-                else -> "Sign In with Email"
-            },
+            stringResource(
+                when {
+                    isReauth -> R.string.auth_btn_verify_delete
+                    isCreate -> R.string.auth_tab_create
+                    else -> R.string.auth_btn_signin_email
+                },
+            ),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

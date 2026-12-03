@@ -1,10 +1,22 @@
 package io.appfactory.snapindex.domain
 
+import androidx.annotation.StringRes
+import io.appfactory.snapindex.R
+
 enum class ThemeMode(val label: String) {
     SYSTEM("System"),
     LIGHT("Newsprint"),
     DARK("Press Room"),
     ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                SYSTEM -> R.string.theme_system
+                LIGHT -> R.string.theme_light
+                DARK -> R.string.theme_dark
+            }
 
     companion object {
         fun fromName(name: String?): ThemeMode = entries.firstOrNull { it.name == name } ?: SYSTEM
@@ -15,6 +27,14 @@ enum class ExportFormat(val label: String, val isMarkdown: Boolean) {
     CSV("CSV", false),
     MARKDOWN("Markdown", true),
     ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                CSV -> R.string.export_format_csv
+                MARKDOWN -> R.string.export_format_markdown
+            }
 
     companion object {
         fun fromName(name: String?): ExportFormat = entries.firstOrNull { it.name == name } ?: CSV
@@ -34,6 +54,18 @@ enum class ScreenshotBucket(val label: String) {
     OTHER("Other"),
     ;
 
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                RECEIPTS -> R.string.bucket_receipts
+                CODES_TICKETS -> R.string.bucket_codes_tickets
+                CHATS -> R.string.bucket_chats
+                LINKS -> R.string.bucket_links
+                MEMES -> R.string.bucket_memes
+                OTHER -> R.string.bucket_other
+            }
+
     companion object {
         fun fromName(name: String?): ScreenshotBucket = entries.firstOrNull { it.name == name } ?: OTHER
     }
@@ -48,6 +80,21 @@ enum class EntityType(val label: String, val copyStyle: Boolean) {
     PHONE("Phone", false),
     DATE("Event", false),
     EMAIL("E-mail", false),
+    ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                OTP -> R.string.entity_type_otp
+                PROMO -> R.string.entity_type_promo
+                TRACKING -> R.string.entity_type_tracking
+                WIFI -> R.string.entity_type_wifi
+                URL -> R.string.entity_type_url
+                PHONE -> R.string.entity_type_phone
+                DATE -> R.string.entity_type_date
+                EMAIL -> R.string.entity_type_email
+            }
 }
 
 data class SmartEntity(val type: EntityType, val value: String) {

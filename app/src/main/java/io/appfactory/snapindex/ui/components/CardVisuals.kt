@@ -36,7 +36,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.data.ScreenshotEntity
 import io.appfactory.snapindex.domain.ScreenshotBucket
 import io.appfactory.snapindex.ui.theme.ElectricIndigo
@@ -138,7 +140,7 @@ fun CardVisualBadge(entity: ScreenshotEntity, modifier: Modifier = Modifier, siz
         if (bitmap != null) {
             Image(
                 bitmap = bitmap,
-                contentDescription = "Screenshot thumbnail for ${entity.name}",
+                contentDescription = stringResource(R.string.cd_thumbnail_format, entity.name),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(sizeDp.dp),
             )

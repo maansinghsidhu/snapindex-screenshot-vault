@@ -1,0 +1,27 @@
+Cerca testo negli screenshot offline con SnapIndex — l'alternativa veloce e open source a Pixel Screenshots per ogni telefono Android.
+
+Trova scontrini negli screenshot, recupera codici 2FA, apri carte d'imbarco e cerca nelle chat salvate in millisecondi — senza upload sul cloud, registrazioni obbligatorie o consumo di batteria da modelli IA pesanti. SnapIndex funziona come organizzatore di screenshot con archivio OCR locale, leggendo solo la cartella Screenshot così il tuo rullino resta privato e ordinato.
+
+ORGANIZZATORE SCREENSHOT & OCR OFFLINE GRATUITO
+• Indicizzatore OCR incrementale veloce: riconosce testo e codici QR direttamente sul dispositivo con motori locali leggeri e zero dipendenza da Internet.
+• Ricerca full-text istantanea (FTS5): basata su SQLite FTS5 per trovare parole esatte, numeri d'ordine, codici di spedizione ed estratti in un attimo.
+• Categorie automatiche: organizza automaticamente gli screenshot in Scontrini, Codici e biglietti, Chat, Link, Meme e Altro.
+• Chip intelligenti azionabili: rileva OTP, codici promo, spedizioni, QR Wi-Fi, URL, numeri di telefono, e-mail ed eventi per copiare, connetterti o chiamare in un tocco.
+• Archivio a schede tattile: temi chiaro Carta da stampa e scuro Sala stampa con scorrimento per archiviare, ripristino/eliminazione e avvio senza login.
+
+FUNZIONI ANDROID NATIVE
+• Widget Glance sulla schermata Home: fissa una carta d'imbarco, un biglietto QR o un coupon attivo sulla schermata Home con barra di ricerca in 1 tocco.
+• Riquadro Impostazioni rapide: tocca "Indicizza e fissa l'ultimo screenshot" dalle Impostazioni rapide per salvare e fissare subito l'ultima cattura.
+• Destinazione di condivisione e scorciatoia app: condividi una o più immagini da qualsiasi app in SnapIndex o tieni premuta l'icona per cercare subito.
+
+STRUMENTI PRO SUL DISPOSITIVO
+• Ricerca semantica per concetti: indice semantico leggero locale per trovare "sneaker blu" o "scontrino sushi" con motivazioni chiare — senza surriscaldamento da LLM giganti.
+• Estrattore scontrini e spese + esportazione CSV/Markdown: estrae esercente, data, imposte, totale e valuta dagli scontrini ed esporta in un tocco.
+• Pulizia automatica intelligente: archivia automaticamente codici 2FA temporanei, spedizioni e ticket di parcheggio dopo 7 o 30 giorni lasciando intatte le immagini originali.
+• Caveau privato biometrico: proteggi screenshot finanziari o documenti dietro la biometria del dispositivo, nascondendoli da archivio principale, ricerca, widget ed esportazioni.
+
+100% PRIVACY & OPEN SOURCE
+• Architettura Offline-First: zero permessi INTERNET nelle build FOSS — screenshot, testo OCR e indice restano sul dispositivo, con backup e ripristino JSON portatili.
+• Sincronizzazione cloud facoltativa (Google Play): accedi facoltativamente con Google o E-mail/Password per salvare metadati e preferenze — oppure resta offline per sempre.
+• Zero pubblicità, zero tracciamento, nessun muro di accesso: nessun SDK di analisi, nessuna rete pubblicitaria, nessuna registrazione forzata.
+• Open Source (Apache-2.0): codice Kotlin e Jetpack Compose verificabile con build FOSS riproducibili.

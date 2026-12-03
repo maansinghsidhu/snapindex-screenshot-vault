@@ -2,6 +2,7 @@ package io.appfactory.snapindex.ui.screens
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -9,6 +10,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.appfactory.snapindex.AppContainer
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.data.BackupEntityMapper
 import io.appfactory.snapindex.data.IndexProgress
 import io.appfactory.snapindex.data.ScreenshotEntity
@@ -72,9 +74,20 @@ enum class AppOverlay {
     LICENSES,
 }
 
-data class ExportPayload(val format: String, val mime: String, val fileName: String, val text: String)
+data class ExportPayload(
+    val format: String,
+    val mime: String,
+    val fileName: String,
+    val text: String,
+    @StringRes val formatRes: Int = R.string.export_format_csv,
+)
 
-data class SnackMessage(val text: String, val undoKey: String? = null)
+data class SnackMessage(
+    val text: String,
+    val undoKey: String? = null,
+    @StringRes val textRes: Int? = null,
+    val formatArgs: List<Any> = emptyList(),
+)
 
 data class SnapUiState(
     val tab: Tab = Tab.DECK,
@@ -289,7 +302,7 @@ class SnapIndexViewModel(
         val s = _state.value
         if (!s.isPro) {
             openOverlay(AppOverlay.SUBSCRIPTION)
-            _state.update { it.copy(message = SnackMessage("Semantic search is included with SnapIndex Pro")) }
+            showResMessage(R.string.msg_semantic_pro_required, "Semantic search is included with SnapIndex Pro")
         } else {
             val next = !s.semanticMode
             savedState[KEY_SEMANTIC] = next
@@ -336,17 +349,24 @@ class SnapIndexViewModel(
         _state.update { it.copy(message = SnackMessage(text)) }
     }
 
+    fun showResMessage(@StringRes resId: Int, fallback: String, vararg args: Any) {
+        _state.update {
+            it.copy(message = SnackMessage(text = fallback, textRes = resId, formatArgs = args.toList()))
+        }
+    }
+
     fun pin(key: String, pinned: Boolean) {
         viewModelScope.launch {
             if (pinned) repo.pinExclusive(key) else repo.unpin(key)
             container.refreshWidget()
             val refreshed = if (_state.value.selectedCard?.key == key) repo.byKey(key) else _state.value.selectedCard
-            _state.update {
-                it.copy(
-                    selectedCard = refreshed,
-                    message = SnackMessage(if (pinned) "Pinned to home-screen widget" else "Unpinned"),
-                )
-            }
+            val msg =
+                if (pinned) {
+                    SnackMessage("Pinned to home-screen widget", textRes = R.string.msg_pinned_widget)
+                } else {
+                    SnackMessage("Unpinned", textRes = R.string.msg_unpinned)
+                }
+            _state.update { it.copy(selectedCard = refreshed, message = msg) }
         }
     }
 
@@ -358,7 +378,7 @@ class SnapIndexViewModel(
             _state.update { s ->
                 s.copy(
                     selectedCard = if (s.selectedCard?.key == key) null else s.selectedCard,
-                    message = SnackMessage("Filed to archive", undoKey = key),
+                    message = SnackMessage("Filed to archive", undoKey = key, textRes = R.string.msg_filed_archive),
                 )
             }
         }
@@ -382,7 +402,7 @@ class SnapIndexViewModel(
     fun clearArchived() {
         viewModelScope.launch {
             repo.clearArchived()
-            _state.update { it.copy(message = SnackMessage("Cleared archived entries")) }
+            showResMessage(R.string.msg_cleared_archive, "Cleared archived entries")
         }
     }
 
@@ -396,7 +416,7 @@ class SnapIndexViewModel(
         if (granted) {
             viewModelScope.launch {
                 val n = container.indexer.indexNew()
-                if (n > 0) _state.update { it.copy(message = SnackMessage("Indexed $n new screenshots")) }
+                if (n > 0) showResMessage(R.string.msg_indexed_new_format, "Indexed $n new screenshots", n)
             }
         }
     }
@@ -417,20 +437,18 @@ class SnapIndexViewModel(
             val card = lastKey?.let { repo.byKey(it) }
             if (card != null) savedState[KEY_SELECTED_KEY] = card.key
             savedState[KEY_TAB] = Tab.DECK.name
-            _state.update {
-                it.copy(
-                    tab = Tab.DECK,
-                    selectedCard = card ?: it.selectedCard,
-                    message =
-                    SnackMessage(
-                        when {
-                            count == 1 -> "Shared image indexed"
-                            count > 1 -> "Indexed $count shared images"
-                            else -> "Could not read image"
-                        },
-                    ),
-                )
-            }
+            val msg =
+                when {
+                    count == 1 -> SnackMessage("Shared image indexed", textRes = R.string.msg_shared_one)
+                    count > 1 ->
+                        SnackMessage(
+                            "Indexed $count shared images",
+                            textRes = R.string.msg_shared_many_format,
+                            formatArgs = listOf(count),
+                        )
+                    else -> SnackMessage("Could not read image", textRes = R.string.msg_shared_unreadable)
+                }
+            _state.update { it.copy(tab = Tab.DECK, selectedCard = card ?: it.selectedCard, message = msg) }
         }
     }
 
@@ -476,13 +494,17 @@ class SnapIndexViewModel(
                 context.contentResolver.openOutputStream(uri)?.use { stream ->
                     stream.write(json.toByteArray(StandardCharsets.UTF_8))
                 } ?: throw IOException("Unable to open backup destination")
-                showMessage("Exported ${cards.size} card(s) to JSON backup")
+                showResMessage(
+                    R.string.msg_backup_exported_format,
+                    "Exported ${cards.size} card(s) to JSON backup",
+                    cards.size,
+                )
             } catch (err: CancellationException) {
                 throw err
             } catch (_: IOException) {
-                showMessage("Storage error while saving backup file")
+                showResMessage(R.string.msg_backup_save_io_error, "Storage error while saving backup file")
             } catch (_: SecurityException) {
-                showMessage("Permission denied while saving backup file")
+                showResMessage(R.string.msg_backup_save_perm_error, "Permission denied while saving backup file")
             }
         }
     }
@@ -497,39 +519,36 @@ class SnapIndexViewModel(
                 val payload = SnapBackupCodec.decode(raw)
                 val imported = repo.importBackupCards(payload.cards)
                 container.refreshWidget()
-                showMessage(
-                    if (imported > 0) {
-                        "Restored $imported new card(s) from backup"
-                    } else {
-                        "All ${payload.cards.size} backup card(s) are already in your deck"
-                    },
-                )
+                if (imported > 0) {
+                    showResMessage(
+                        R.string.msg_backup_restored_format,
+                        "Restored $imported new card(s) from backup",
+                        imported,
+                    )
+                } else {
+                    showResMessage(
+                        R.string.msg_backup_already_in_deck_format,
+                        "All ${payload.cards.size} backup card(s) are already in your deck",
+                        payload.cards.size,
+                    )
+                }
             } catch (err: CancellationException) {
                 throw err
             } catch (_: IOException) {
-                showMessage("Unable to read selected backup file")
+                showResMessage(R.string.msg_backup_read_error, "Unable to read selected backup file")
             } catch (_: SecurityException) {
-                showMessage("Access denied for selected backup file")
+                showResMessage(R.string.msg_backup_access_denied, "Access denied for selected backup file")
             } catch (_: SerializationException) {
-                showMessage("Invalid SnapIndex JSON backup format")
+                showResMessage(R.string.msg_backup_invalid_format, "Invalid SnapIndex JSON backup format")
             } catch (err: IllegalArgumentException) {
-                showMessage(err.message ?: "Unsupported or corrupted backup file")
+                val msg = err.message
+                if (msg != null) {
+                    showMessage(msg)
+                } else {
+                    showResMessage(R.string.msg_backup_unsupported, "Unsupported or corrupted backup file")
+                }
             }
         }
-    }
-
-    private fun readBoundedUtf8(input: InputStream, maxBytes: Int): String {
-        val out = ByteArrayOutputStream()
-        val buf = ByteArray(IO_BUFFER_BYTES)
-        var total = 0
-        while (true) {
-            val read = input.read(buf)
-            if (read == -1) break
-            total += read
-            require(total <= maxBytes) { "Backup file exceeds maximum 2 MB limit." }
-            out.write(buf, 0, read)
-        }
-        return String(out.toByteArray(), StandardCharsets.UTF_8)
     }
 
     fun clearCache(context: Context) {
@@ -537,25 +556,12 @@ class SnapIndexViewModel(
             val freedBytes = deleteDirectoryContents(context.cacheDir)
             withContext(Dispatchers.Main) { clearThumbnailCache() }
             val kb = (freedBytes / BYTES_PER_KB).coerceAtLeast(0L)
-            showMessage(if (kb > 0) "Cleared $kb KB of cached thumbnails" else "Thumbnail cache cleared")
+            if (kb > 0) {
+                showResMessage(R.string.msg_cache_cleared_kb_format, "Cleared $kb KB of cached thumbnails", kb)
+            } else {
+                showResMessage(R.string.msg_cache_cleared, "Thumbnail cache cleared")
+            }
         }
-    }
-
-    private fun deleteDirectoryContents(dir: File?): Long {
-        if (dir == null || !dir.exists()) return 0L
-        var freed = 0L
-        dir.listFiles()?.forEach { child ->
-            freed +=
-                if (child.isDirectory) {
-                    val size = deleteDirectoryContents(child)
-                    child.delete()
-                    size
-                } else {
-                    val len = child.length()
-                    if (child.delete()) len else 0L
-                }
-        }
-        return freed
     }
 
     // Tier & Plan
@@ -590,9 +596,16 @@ class SnapIndexViewModel(
                         "text/markdown",
                         "snapindex-expenses.md",
                         ReceiptExtractor.toMarkdown(receipts),
+                        R.string.export_format_markdown,
                     )
                 } else {
-                    ExportPayload("CSV", "text/csv", "snapindex-expenses.csv", ReceiptExtractor.toCsv(receipts))
+                    ExportPayload(
+                        "CSV",
+                        "text/csv",
+                        "snapindex-expenses.csv",
+                        ReceiptExtractor.toCsv(receipts),
+                        R.string.export_format_csv,
+                    )
                 }
             _state.update { it.copy(receipts = receipts, export = payload) }
         }
@@ -611,25 +624,21 @@ class SnapIndexViewModel(
         viewModelScope.launch {
             val report = repo.runPurge(_state.value.purgeRule)
             container.refreshWidget()
-            _state.update {
-                val msg = "Archived ${report.archived} · cleaned ${report.deletedEntries} index entries"
-                it.copy(message = SnackMessage(msg))
-            }
+            val msg = "Archived ${report.archived} · cleaned ${report.deletedEntries} index entries"
+            showResMessage(R.string.msg_purge_report_format, msg, report.archived, report.deletedEntries)
         }
     }
 
     fun unlockVault() {
         if (!_state.value.isPro) return
         if (!container.vaultLock.isAvailable()) {
-            _state.update { it.copy(message = SnackMessage("Set a screen lock or biometric to use the vault")) }
+            showResMessage(R.string.msg_vault_no_lock, "Set a screen lock or biometric to use the vault")
             return
         }
         container.vaultLock.authenticate { ok ->
             _state.update {
-                it.copy(
-                    vaultUnlocked = ok,
-                    message = if (ok) null else SnackMessage("Vault stayed locked"),
-                )
+                val lockedMsg = SnackMessage("Vault stayed locked", textRes = R.string.msg_vault_stayed_locked)
+                it.copy(vaultUnlocked = ok, message = if (ok) null else lockedMsg)
             }
         }
     }
@@ -638,10 +647,7 @@ class SnapIndexViewModel(
         _state.update { s ->
             val clearSelected = s.selectedCard?.vaulted == true
             if (clearSelected) savedState[KEY_SELECTED_KEY] = null
-            s.copy(
-                vaultUnlocked = false,
-                selectedCard = if (clearSelected) null else s.selectedCard,
-            )
+            s.copy(vaultUnlocked = false, selectedCard = if (clearSelected) null else s.selectedCard)
         }
     }
 
@@ -657,7 +663,11 @@ class SnapIndexViewModel(
             _state.update { s ->
                 s.copy(
                     selectedCard = if (s.selectedCard?.key == key && vaulted) null else s.selectedCard,
-                    message = SnackMessage(if (vaulted) "Moved to Private Vault" else "Removed from vault"),
+                    message =
+                    SnackMessage(
+                        if (vaulted) "Moved to Private Vault" else "Removed from vault",
+                        textRes = if (vaulted) R.string.msg_vault_moved else R.string.msg_vault_removed,
+                    ),
                 )
             }
         }
@@ -669,11 +679,14 @@ class SnapIndexViewModel(
         val current = _state.value.account as? AccountState.SignedIn ?: return
         viewModelScope.launch {
             container.cloudSync.syncNow(current.uid).fold(
-                onSuccess = { syncState ->
-                    syncState.message?.let { showMessage(it) }
-                },
+                onSuccess = { syncState -> syncState.message?.let { showMessage(it) } },
                 onFailure = { err ->
-                    showMessage(err.message ?: "Cloud sync couldn't finish right now.")
+                    val msg = err.message
+                    if (msg != null) {
+                        showMessage(msg)
+                    } else {
+                        showResMessage(R.string.msg_sync_failed, "Cloud sync couldn't finish right now.")
+                    }
                 },
             )
         }
@@ -683,7 +696,7 @@ class SnapIndexViewModel(
         viewModelScope.launch {
             container.auth.signOut()
             container.cloudSync.resetLocalSyncMetadata()
-            showMessage("Signed out. Your on-device screenshots and index stay safe.")
+            showResMessage(R.string.msg_signed_out, "Signed out. Your on-device screenshots and index stay safe.")
         }
     }
 
@@ -691,15 +704,14 @@ class SnapIndexViewModel(
         if (_state.value.isDeletingAccount) return
         viewModelScope.launch {
             _state.update { it.copy(isDeletingAccount = true) }
-            val result =
-                container.auth.deleteAccount { uid ->
-                    container.cloudSync.deleteUserCloudData(uid)
-                }
-            when (result) {
+            when (val result = container.auth.deleteAccount { uid -> container.cloudSync.deleteUserCloudData(uid) }) {
                 DeleteAccountResult.Success -> {
                     container.cloudSync.resetLocalSyncMetadata()
                     _state.update { it.copy(isDeletingAccount = false) }
-                    showMessage("Account permanently deleted. Continuing in offline mode.")
+                    showResMessage(
+                        R.string.msg_account_deleted,
+                        "Account permanently deleted. Continuing in offline mode.",
+                    )
                 }
                 is DeleteAccountResult.RequiresRecentLogin -> {
                     savedState[KEY_OVERLAY] = AppOverlay.REAUTH.name
@@ -739,7 +751,39 @@ class SnapIndexViewModel(
         const val KEY_REAUTH_EMAIL = "snap.reauth_email"
         const val KEY_REAUTH_PROVIDER = "snap.reauth_provider"
         const val MAX_BACKUP_READ_BYTES = 2_000_000
-        const val IO_BUFFER_BYTES = 8192
         const val BYTES_PER_KB = 1024L
     }
+}
+
+private const val IO_BUFFER_BYTES = 8192
+
+private fun readBoundedUtf8(input: InputStream, maxBytes: Int): String {
+    val out = ByteArrayOutputStream()
+    val buf = ByteArray(IO_BUFFER_BYTES)
+    var total = 0
+    while (true) {
+        val read = input.read(buf)
+        if (read == -1) break
+        total += read
+        require(total <= maxBytes) { "Backup file exceeds maximum 2 MB limit." }
+        out.write(buf, 0, read)
+    }
+    return String(out.toByteArray(), StandardCharsets.UTF_8)
+}
+
+private fun deleteDirectoryContents(dir: File?): Long {
+    if (dir == null || !dir.exists()) return 0L
+    var freed = 0L
+    dir.listFiles()?.forEach { child ->
+        freed +=
+            if (child.isDirectory) {
+                val size = deleteDirectoryContents(child)
+                child.delete()
+                size
+            } else {
+                val len = child.length()
+                if (child.delete()) len else 0L
+            }
+    }
+    return freed
 }

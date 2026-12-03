@@ -1,5 +1,7 @@
 package io.appfactory.snapindex.platform
 
+import androidx.annotation.StringRes
+import io.appfactory.snapindex.R
 import kotlinx.coroutines.flow.StateFlow
 
 enum class CloudSyncStatus(val label: String) {
@@ -8,6 +10,18 @@ enum class CloudSyncStatus(val label: String) {
     SYNCED("Synced"),
     ERROR("Needs attention"),
     OFFLINE_ONLY("On-device only"),
+    ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                IDLE -> R.string.sync_status_idle
+                SYNCING -> R.string.sync_status_syncing
+                SYNCED -> R.string.sync_status_synced
+                ERROR -> R.string.sync_status_error
+                OFFLINE_ONLY -> R.string.sync_status_offline_only
+            }
 }
 
 data class CloudSyncState(

@@ -70,8 +70,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -79,10 +81,13 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.data.ScreenshotEntity
 import io.appfactory.snapindex.domain.EntityType
 import io.appfactory.snapindex.domain.SmartEntity
+import io.appfactory.snapindex.domain.WifiCredentials
 import io.appfactory.snapindex.domain.cleanScreenshotTitle
 import io.appfactory.snapindex.ui.theme.CodeStyle
 import io.appfactory.snapindex.ui.theme.DeepInk
@@ -112,6 +117,7 @@ fun SwipeToArchive(onArchive: () -> Unit, modifier: Modifier = Modifier, content
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val hapticsEnabled = LocalSnapHapticsEnabled.current
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val view = LocalView.current
 
     Box(modifier = modifier.fillMaxWidth()) {
@@ -125,6 +131,7 @@ fun SwipeToArchive(onArchive: () -> Unit, modifier: Modifier = Modifier, content
                 .graphicsLayer { rotationZ = (offset.value / width) * 4f }
                 .draggable(
                     orientation = Orientation.Horizontal,
+                    reverseDirection = isRtl,
                     state =
                     rememberDraggableState { delta ->
                         val next = offset.value + delta * RESISTANCE
@@ -188,7 +195,7 @@ private fun ArchivePocket(offset: Float, width: Int, modifier: Modifier = Modifi
             Icon(Icons.Filled.Archive, contentDescription = null, tint = DeepInk, modifier = Modifier.size(24.dp))
             if (abs(offset) > width * 0.14f) {
                 Text(
-                    if (pastThreshold) "RELEASE TO FILE" else "ARCHIVE",
+                    stringResource(if (pastThreshold) R.string.swipe_release_to_file else R.string.swipe_archive),
                     style = StampMonoStyle.copy(fontWeight = FontWeight.Bold),
                     color = DeepInk,
                 )
@@ -226,6 +233,7 @@ fun EntityPill(entity: SmartEntity, onClick: () -> Unit, modifier: Modifier = Mo
             else -> Color.White
         }
     val action = entityActionDescription(entity)
+    val displayText = entityDisplayText(entity)
 
     Box(
         modifier =
@@ -268,7 +276,7 @@ fun EntityPill(entity: SmartEntity, onClick: () -> Unit, modifier: Modifier = Mo
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        if (isCopied) "Copied" else entity.display,
+                        if (isCopied) stringResource(R.string.pill_copied) else displayText,
                         style = if (copyStyle) CodeStyle else MaterialTheme.typography.labelLarge,
                         color = content,
                         maxLines = 1,
@@ -280,13 +288,28 @@ fun EntityPill(entity: SmartEntity, onClick: () -> Unit, modifier: Modifier = Mo
     }
 }
 
-private fun entityActionDescription(entity: SmartEntity): String = when (entity.type) {
-    EntityType.OTP, EntityType.PROMO, EntityType.TRACKING -> "Copy ${entity.type.label} ${entity.value}"
-    EntityType.WIFI -> "Join Wi-Fi ${entity.display}"
-    EntityType.URL -> "Open link ${entity.value}"
-    EntityType.PHONE -> "Dial ${entity.value}"
-    EntityType.EMAIL -> "E-mail ${entity.value}"
-    EntityType.DATE -> "Add ${entity.value} to calendar"
+@Composable
+private fun entityDisplayText(entity: SmartEntity): String = if (entity.type == EntityType.WIFI) {
+    WifiCredentials.parse(entity.value)?.ssid?.let { ssid ->
+        stringResource(R.string.entity_wifi_join_format, ssid)
+    } ?: stringResource(R.string.entity_wifi_join)
+} else {
+    entity.display
+}
+
+@Composable
+private fun entityActionDescription(entity: SmartEntity): String {
+    val label = stringResource(entity.type.labelRes)
+    val displayText = entityDisplayText(entity)
+    return when (entity.type) {
+        EntityType.OTP, EntityType.PROMO, EntityType.TRACKING ->
+            stringResource(R.string.cd_entity_copy_format, label, entity.value)
+        EntityType.WIFI -> stringResource(R.string.cd_entity_wifi_format, displayText)
+        EntityType.URL -> stringResource(R.string.cd_entity_url_format, entity.value)
+        EntityType.PHONE -> stringResource(R.string.cd_entity_phone_format, entity.value)
+        EntityType.EMAIL -> stringResource(R.string.cd_entity_email_format, entity.value)
+        EntityType.DATE -> stringResource(R.string.cd_entity_date_format, entity.value)
+    }
 }
 
 private fun iconFor(type: EntityType): ImageVector = when (type) {
@@ -341,7 +364,7 @@ fun IndexCard(
             modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = "Open card details", onClick = onOpen)
+                .clickable(onClickLabel = stringResource(R.string.cd_open_card_details), onClick = onOpen)
                 .testTag("card-${entity.key}"),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             border = BorderStroke(1.dp, ruleColor),
@@ -354,7 +377,7 @@ fun IndexCard(
                 RuledExcerpt(text = entity.ocrText, ruleColor = ruleColor)
                 if (semanticReasons.isNotEmpty()) {
                     Text(
-                        "Match: ${semanticReasons.joinToString(" · ")}",
+                        stringResource(R.string.card_match_reasons_format, semanticReasons.joinToString(" · ")),
                         style = MaterialTheme.typography.labelSmall.copy(fontStyle = FontStyle.Italic),
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 6.dp),
@@ -393,9 +416,14 @@ private fun CardHeader(entity: ScreenshotEntity, ruleColor: Color) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val pinTag = if (entity.pinned) "PINNED · " else ""
+                val bucketText = stringResource(entity.bucketEnum.labelRes).uppercase()
+                val ageText = relativeAge(entity.takenAt)
                 Text(
-                    "$pinTag${entity.bucketEnum.label.uppercase()} · ${relativeAge(entity.takenAt)}",
+                    if (entity.pinned) {
+                        stringResource(R.string.card_header_pinned_format, bucketText, ageText)
+                    } else {
+                        stringResource(R.string.card_header_format, bucketText, ageText)
+                    },
                     style = StampMonoStyle,
                     color = if (entity.pinned) pinAccent else MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -460,7 +488,12 @@ private fun CardActionBar(
         IconButton(onClick = onPin) {
             Icon(
                 if (entity.pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                contentDescription = if (entity.pinned) "Unpin ${entity.name}" else "Pin ${entity.name} to widget",
+                contentDescription =
+                if (entity.pinned) {
+                    stringResource(R.string.cd_unpin_card_format, entity.name)
+                } else {
+                    stringResource(R.string.cd_pin_card_format, entity.name)
+                },
                 tint =
                 if (entity.pinned) {
                     MaterialTheme.colorScheme.tertiary
@@ -472,12 +505,15 @@ private fun CardActionBar(
         IconButton(onClick = onVault) {
             Icon(
                 Icons.Filled.Lock,
-                contentDescription = "Move ${entity.name} to Private Vault",
+                contentDescription = stringResource(R.string.cd_vault_card_format, entity.name),
                 tint = if (isPro) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
             )
         }
         IconButton(onClick = onArchive) {
-            Icon(Icons.Filled.Archive, contentDescription = "Archive ${entity.name}")
+            Icon(
+                Icons.Filled.Archive,
+                contentDescription = stringResource(R.string.cd_archive_card_format, entity.name),
+            )
         }
     }
 }
@@ -488,26 +524,29 @@ private fun HorizontalRule(color: Color) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(color))
 }
 
+@Composable
 private fun excerpt(text: String): String = text
     .lines()
     .filter { it.isNotBlank() }
     .joinToString("  ·  ")
-    .ifBlank { "No text recognised — indexed by visual concepts" }
+    .ifBlank { stringResource(R.string.card_no_text_excerpt) }
 
+@Composable
 private fun relativeAge(takenAt: Long): String {
     val diffMs = (System.currentTimeMillis() - takenAt).coerceAtLeast(0L)
     val days = TimeUnit.MILLISECONDS.toDays(diffMs)
     val hours = TimeUnit.MILLISECONDS.toHours(diffMs)
     return when {
-        days >= 1 -> "${days}D AGO"
-        hours >= 1 -> "${hours}H AGO"
-        else -> "TODAY"
+        days >= 1 -> stringResource(R.string.age_days_ago_format, days)
+        hours >= 1 -> stringResource(R.string.age_hours_ago_format, hours)
+        else -> stringResource(R.string.age_today)
     }
 }
 
 @Composable
 fun ProBadge(isPro: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val label = if (isPro) "SnapIndex Pro active, manage plan" else "Free plan, view SnapIndex Pro plans"
+    val label =
+        stringResource(if (isPro) R.string.cd_badge_pro_active else R.string.cd_badge_free_plan)
     Box(
         modifier =
         modifier
@@ -519,7 +558,7 @@ fun ProBadge(isPro: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier)
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            if (isPro) "PRO" else "FREE",
+            stringResource(if (isPro) R.string.tier_pro else R.string.tier_free),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = if (isPro) Color.White else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,

@@ -1,0 +1,27 @@
+Durchsuche Text in Screenshots offline mit SnapIndex — der schnellen, quelloffenen Alternative zu Pixel Screenshots für jedes Android-Smartphone.
+
+Finde Belege in Screenshots, rufe 2FA-Codes ab, greife auf Bordkarten zu und durchsuche gespeicherte Chats in Millisekunden — ganz ohne Cloud-Uploads, Registrierungszwang oder Akkuverbrauch durch riesige KI-Modelle. SnapIndex arbeitet als fokussierter Screenshot-Organizer mit lokalem OCR-Stapel und liest ausschließlich deinen Screenshots-Ordner, damit deine Kameragalerie privat und aufgeräumt bleibt.
+
+KOSTENLOSER OFFLINE-SCREENSHOT-ORGANIZER & OCR
+• Schneller inkrementeller OCR-Indexer: Erkennt Text und QR-Codes direkt auf deinem Gerät über schlanke lokale Engines ohne Internetabhängigkeit.
+• Sofortige Volltextsuche (FTS5): Angetrieben von SQLite FTS5 findest du exakte Wörter, Bestellnummern, Sendungs-IDs und Textausschnitte blitzschnell.
+• Automatisch sortierte Kategorien: Sortiert Screenshots automatisch in Belege, Codes & Tickets, Chats, Links, Memes und Sonstiges.
+• Interaktive Smart-Chips: Erkennt OTPs, Rabattcodes, Sendungsnummern, WLAN-QR-Codes, URLs, Telefonnummern, E-Mails und Termine für Ein-Tipp-Aktionen.
+• Taktiler Kartenstapel: Helles Zeitungspapier- und dunkles Druckerei-Design mit Wischgesten zum Archivieren, Wiederherstellen/Löschen und Start ohne Login.
+
+NATIVE ANDROID-EXTRAS
+• Glance-Startbildschirm-Widget: Hefte eine aktive Bordkarte, ein QR-Ticket oder einen Gutschein direkt auf deinen Startbildschirm neben eine 1-Tipp-Suchleiste.
+• Schnelleinstellungen-Kachel: Tippe auf „Neuesten Screenshot indexieren & anheften“, um deinen neuesten Screenshot sofort zu erfassen.
+• Teilen-Ziel & App-Shortcut: Teile einzelne oder mehrere Bilder aus jeder App direkt in SnapIndex oder halte das App-Symbol gedrückt für die Schnellsuche.
+
+LOKALE PRO-WERKZEUGE AUF DEM GERÄT
+• Semantische Konzeptsuche: Schlanker lokaler Index findet Begriffe wie „blaue Sneaker“ oder „Sushi-Beleg“ mit klaren Trefferhinweisen — ohne Überhitzung durch GB-große LLMs.
+• Beleg- & Ausgaben-Extraktor + CSV/Markdown-Export: Liest Händler, Datum, Steuer, Gesamtbetrag und Währung aus Beleg-Screenshots aus und exportiert per Tipp.
+• Automatische Ablauf-Bereinigung: Archiviert kurzlebige 2FA-Codes, Sendungsverfolgungen und Parktickets automatisch nach 7 oder 30 Tagen, während Originalbilder erhalten bleiben.
+• Biometrischer Privater Tresor: Sperre sensible Finanz- oder Ausweis-Screenshots per Biometrie und blende sie in Stapel, Suche, Widget und Exporten aus.
+
+100 % DATENSCHUTZ & OPEN SOURCE
+• Offline-First-Architektur: Ohne INTERNET-Berechtigung in FOSS-Builds — Screenshots, OCR-Text und Suchindex bleiben auf deinem Gerät, inklusive portablem JSON-Backup.
+• Optionaler Cloud-Sync (Google Play): Melde dich optional mit Google oder E-Mail/Passwort an, um Index-Metadaten zu sichern — oder bleibe dauerhaft offline und lösche dein Konto jederzeit.
+• Keine Werbung, keine Tracker, kein Login-Zwang: Keine Analyse-SDKs, keine Werbenetzwerke, keine Konto-Pflicht.
+• Open Source (Apache-2.0): Überprüfbarer Kotlin- & Jetpack-Compose-Code mit reproduzierbaren FOSS-Builds.

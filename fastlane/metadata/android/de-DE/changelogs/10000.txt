@@ -1,0 +1,6 @@
+SnapIndex 1.0.0 — Erste Veröffentlichung:
+• Inkrementelles Offline-OCR & FTS5-Suche
+• Auto-Kategorien & 1-Tipp-Smart-Chips
+• Glance-Widget, Kachel & Teilen-Ziel
+• Lokale Pro-Tools, semantische Suche & Tresor
+• Kein Internet in FOSS, keine Werbung, Open Source

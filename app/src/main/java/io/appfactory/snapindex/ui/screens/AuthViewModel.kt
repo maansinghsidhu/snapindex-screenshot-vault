@@ -1,6 +1,7 @@
 package io.appfactory.snapindex.ui.screens
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -8,6 +9,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.appfactory.snapindex.AppContainer
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.platform.AccountState
 import io.appfactory.snapindex.platform.AuthProvider
 import io.appfactory.snapindex.platform.DeleteAccountResult
@@ -31,7 +33,10 @@ data class AuthUiState(
     val isPasswordVisible: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
+    @StringRes val errorMessageRes: Int? = null,
     val infoMessage: String? = null,
+    @StringRes val infoMessageRes: Int? = null,
+    val infoMessageArgs: List<Any> = emptyList(),
     val reauthProvider: AuthProvider = AuthProvider.EMAIL_FIREBASE,
     val authCompleted: Boolean = false,
     val accountDeletedAfterReauth: Boolean = false,
@@ -80,7 +85,10 @@ class AuthViewModel(
                 password = "",
                 isPasswordVisible = false,
                 errorMessage = null,
+                errorMessageRes = null,
                 infoMessage = null,
+                infoMessageRes = null,
+                infoMessageArgs = emptyList(),
                 authCompleted = false,
                 accountDeletedAfterReauth = false,
             )
@@ -102,23 +110,35 @@ class AuthViewModel(
             it.copy(
                 mode = next,
                 errorMessage = null,
+                errorMessageRes = null,
                 infoMessage = null,
+                infoMessageRes = null,
+                infoMessageArgs = emptyList(),
             )
         }
     }
 
     fun updateDisplayName(value: String) {
         savedState[KEY_NAME] = value
-        _uiState.update { it.copy(displayName = value, errorMessage = null) }
+        _uiState.update { it.copy(displayName = value, errorMessage = null, errorMessageRes = null) }
     }
 
     fun updateEmail(value: String) {
         savedState[KEY_EMAIL] = value
-        _uiState.update { it.copy(email = value, errorMessage = null, infoMessage = null) }
+        _uiState.update {
+            it.copy(
+                email = value,
+                errorMessage = null,
+                errorMessageRes = null,
+                infoMessage = null,
+                infoMessageRes = null,
+                infoMessageArgs = emptyList(),
+            )
+        }
     }
 
     fun updatePassword(value: String) {
-        _uiState.update { it.copy(password = value, errorMessage = null) }
+        _uiState.update { it.copy(password = value, errorMessage = null, errorMessageRes = null) }
     }
 
     fun togglePasswordVisibility() {
@@ -129,7 +149,16 @@ class AuthViewModel(
         val current = _uiState.value
         if (current.isLoading) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    errorMessageRes = null,
+                    infoMessage = null,
+                    infoMessageRes = null,
+                    infoMessageArgs = emptyList(),
+                )
+            }
             if (current.mode == AuthMode.REAUTH) {
                 val reauthRes = container.auth.reauthenticateWithGoogle(activityContext)
                 handleReauthCompletion(reauthRes)
@@ -141,6 +170,8 @@ class AuthViewModel(
                             it.copy(
                                 isLoading = false,
                                 errorMessage = err.message ?: "Unable to complete Google Sign-In.",
+                                errorMessageRes =
+                                if (err.message == null) R.string.auth_error_google_signin else null,
                             )
                         }
                     },
@@ -154,11 +185,20 @@ class AuthViewModel(
         if (current.isLoading) return
         val validation = validateForm(current)
         if (validation != null) {
-            _uiState.update { it.copy(errorMessage = validation) }
+            _uiState.update { it.copy(errorMessage = validation.first, errorMessageRes = validation.second) }
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    errorMessageRes = null,
+                    infoMessage = null,
+                    infoMessageRes = null,
+                    infoMessageArgs = emptyList(),
+                )
+            }
             when (current.mode) {
                 AuthMode.SIGN_IN -> runEmailSignIn(current.email.trim(), current.password)
                 AuthMode.CREATE_ACCOUNT ->
@@ -168,14 +208,14 @@ class AuthViewModel(
         }
     }
 
-    private fun validateForm(state: AuthUiState): String? {
+    private fun validateForm(state: AuthUiState): Pair<String, Int>? {
         val cleanEmail = state.email.trim()
         return when {
             state.mode != AuthMode.REAUTH && !EMAIL_REGEX.matches(cleanEmail) ->
-                "Please enter a valid email address."
-            state.password.isBlank() -> "Please enter your password."
+                "Please enter a valid email address." to R.string.auth_error_invalid_email
+            state.password.isBlank() -> "Please enter your password." to R.string.auth_error_blank_password
             state.mode == AuthMode.CREATE_ACCOUNT && state.password.length < MIN_PASSWORD_LEN ->
-                "Password must be at least 6 characters."
+                "Password must be at least 6 characters." to R.string.auth_error_short_password
             else -> null
         }
     }
@@ -185,7 +225,11 @@ class AuthViewModel(
             onSuccess = { signedIn -> syncAfterSignIn(signedIn) },
             onFailure = { err ->
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = err.message ?: "Unable to sign in with email.")
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = err.message ?: "Unable to sign in with email.",
+                        errorMessageRes = if (err.message == null) R.string.auth_error_email_signin else null,
+                    )
                 }
             },
         )
@@ -196,7 +240,11 @@ class AuthViewModel(
             onSuccess = { signedIn -> syncAfterSignIn(signedIn) },
             onFailure = { err ->
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = err.message ?: "Unable to create account.")
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = err.message ?: "Unable to create account.",
+                        errorMessageRes = if (err.message == null) R.string.auth_error_create_account else null,
+                    )
                 }
             },
         )
@@ -208,18 +256,32 @@ class AuthViewModel(
         val cleanEmail = current.email.trim()
         if (!EMAIL_REGEX.matches(cleanEmail)) {
             _uiState.update {
-                it.copy(errorMessage = "Enter your email address above first so we can send a reset link.")
+                it.copy(
+                    errorMessage = "Enter your email address above first so we can send a reset link.",
+                    errorMessageRes = R.string.auth_error_reset_enter_email,
+                )
             }
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    errorMessageRes = null,
+                    infoMessage = null,
+                    infoMessageRes = null,
+                    infoMessageArgs = emptyList(),
+                )
+            }
             container.auth.sendPasswordReset(cleanEmail).fold(
                 onSuccess = {
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             infoMessage = "Password reset instructions sent to $cleanEmail.",
+                            infoMessageRes = R.string.auth_info_reset_sent_format,
+                            infoMessageArgs = listOf(cleanEmail),
                         )
                     }
                 },
@@ -228,6 +290,7 @@ class AuthViewModel(
                         it.copy(
                             isLoading = false,
                             errorMessage = err.message ?: "Unable to send password reset email.",
+                            errorMessageRes = if (err.message == null) R.string.auth_error_reset_failed else null,
                         )
                     }
                 },
@@ -252,12 +315,13 @@ class AuthViewModel(
 
     private suspend fun handleReauthCompletion(reauthResult: Result<Unit>) {
         if (reauthResult.isFailure) {
+            val rawMsg = reauthResult.exceptionOrNull()?.message
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     errorMessage =
-                    reauthResult.exceptionOrNull()?.message
-                        ?: "Verification failed. Please check your credentials and try again.",
+                    rawMsg ?: "Verification failed. Please check your credentials and try again.",
+                    errorMessageRes = if (rawMsg == null) R.string.auth_error_reauth_failed else null,
                 )
             }
             return
@@ -278,10 +342,14 @@ class AuthViewModel(
                 }
             }
             is DeleteAccountResult.RequiresRecentLogin -> {
-                _uiState.update { it.copy(isLoading = false, errorMessage = deleteRes.message) }
+                _uiState.update {
+                    it.copy(isLoading = false, errorMessage = deleteRes.message, errorMessageRes = null)
+                }
             }
             is DeleteAccountResult.Failure -> {
-                _uiState.update { it.copy(isLoading = false, errorMessage = deleteRes.message) }
+                _uiState.update {
+                    it.copy(isLoading = false, errorMessage = deleteRes.message, errorMessageRes = null)
+                }
             }
         }
     }

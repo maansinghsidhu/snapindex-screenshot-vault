@@ -1,5 +1,7 @@
 package io.appfactory.snapindex.domain
 
+import androidx.annotation.StringRes
+import io.appfactory.snapindex.R
 import java.util.concurrent.TimeUnit
 
 /** Auto-Expire Smart Purge rules: transient 2FA / tracking / parking screenshots expire after 7 or 30 days. */
@@ -8,6 +10,15 @@ enum class PurgeRule(val label: String, val days: Int) {
     DAYS_7("7 days", 7),
     DAYS_30("30 days", 30),
     ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                OFF -> R.string.purge_off
+                DAYS_7 -> R.string.purge_7_days
+                DAYS_30 -> R.string.purge_30_days
+            }
 
     companion object {
         fun fromName(name: String?): PurgeRule = entries.firstOrNull { it.name == name } ?: OFF

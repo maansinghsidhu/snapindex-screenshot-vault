@@ -53,11 +53,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.snapindex.BuildConfig
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.domain.ExportFormat
 import io.appfactory.snapindex.domain.ThemeMode
 import io.appfactory.snapindex.platform.AccountState
@@ -68,6 +70,8 @@ import io.appfactory.snapindex.platform.DistributionInfo
 import io.appfactory.snapindex.ui.components.ClearCacheConfirmDialog
 import io.appfactory.snapindex.ui.components.DeleteAccountStepOneDialog
 import io.appfactory.snapindex.ui.components.DeleteAccountStepTwoDialog
+import io.appfactory.snapindex.ui.components.LanguagePickerDialog
+import io.appfactory.snapindex.ui.components.LanguageSectionCard
 import io.appfactory.snapindex.ui.components.LogoutConfirmDialog
 import io.appfactory.snapindex.ui.components.SettingsIntentActions
 import io.appfactory.snapindex.ui.theme.StampMonoStyle
@@ -86,6 +90,7 @@ fun SettingsScreen(
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
     var deleteStep by rememberSaveable { mutableStateOf(0) }
     var showClearCacheDialog by rememberSaveable { mutableStateOf(false) }
+    var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
 
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -108,6 +113,7 @@ fun SettingsScreen(
         onGrantMedia = { permission.launch(screenshotPermissionsList()) },
         onExportBackup = { createBackupLauncher.launch("snapindex-backup.json") },
         onRestoreBackup = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain")) },
+        onOpenLanguagePicker = { showLanguageDialog = true },
         onRequestLogout = { showLogoutDialog = true },
         onRequestDelete = { deleteStep = 1 },
         onRequestClearCache = { showClearCacheDialog = true },
@@ -136,6 +142,9 @@ fun SettingsScreen(
             vm.clearCache(context)
         },
     )
+    if (showLanguageDialog) {
+        LanguagePickerDialog(onDismiss = { showLanguageDialog = false })
+    }
 }
 
 @Composable
@@ -147,6 +156,7 @@ private fun SettingsGrid(
     onGrantMedia: () -> Unit,
     onExportBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
+    onOpenLanguagePicker: () -> Unit,
     onRequestLogout: () -> Unit,
     onRequestDelete: () -> Unit,
     onRequestClearCache: () -> Unit,
@@ -160,49 +170,38 @@ private fun SettingsGrid(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Settings", style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium)
         }
         item {
             AccountAndSyncPanel(
-                state = state,
-                onOpenAuth = { vm.openOverlay(AppOverlay.AUTH) },
-                onSyncNow = vm::syncNow,
-                onLogout = onRequestLogout,
-                onDeleteAccount = onRequestDelete,
-                onExportBackup = onExportBackup,
-                onRestoreBackup = onRestoreBackup,
+                state,
+                { vm.openOverlay(AppOverlay.AUTH) },
+                vm::syncNow,
+                onRequestLogout,
+                onRequestDelete,
+                onExportBackup,
+                onRestoreBackup,
             )
         }
-        item {
-            PlanPanel(
-                isPro = state.isPro,
-                onOpenPlans = { vm.openOverlay(AppOverlay.SUBSCRIPTION) },
-            )
-        }
+        item { PlanPanel(isPro = state.isPro, onOpenPlans = { vm.openOverlay(AppOverlay.SUBSCRIPTION) }) }
         item {
             PreferencesPanel(
-                state = state,
-                onThemeMode = vm::setThemeMode,
-                onPaperTint = vm::setPaperTint,
-                onHaptics = vm::setHapticsEnabled,
-                onDefaultExport = vm::setDefaultExportFormat,
+                state,
+                vm::setThemeMode,
+                vm::setPaperTint,
+                vm::setHapticsEnabled,
+                vm::setDefaultExportFormat,
             )
         }
-        item {
-            IndexingPanel(
-                state = state,
-                onGrant = onGrantMedia,
-                onReindex = vm::refreshPermissionAndIndex,
-                onDemo = vm::setDemoDeck,
-            )
-        }
+        item { LanguageSectionCard(onOpenLanguagePicker = onOpenLanguagePicker) }
+        item { IndexingPanel(state, onGrantMedia, vm::refreshPermissionAndIndex, vm::setDemoDeck) }
         item {
             DataPrivacyPanel(
-                onExportBackup = onExportBackup,
-                onRestoreBackup = onRestoreBackup,
-                onClearCache = onRequestClearCache,
-                onPrivacy = { vm.openOverlay(AppOverlay.PRIVACY_POLICY) },
-                onTerms = { vm.openOverlay(AppOverlay.TERMS_OF_SERVICE) },
+                onExportBackup,
+                onRestoreBackup,
+                onRequestClearCache,
+                { vm.openOverlay(AppOverlay.PRIVACY_POLICY) },
+                { vm.openOverlay(AppOverlay.TERMS_OF_SERVICE) },
             )
         }
         item {
@@ -213,12 +212,7 @@ private fun SettingsGrid(
                 onLicenses = { vm.openOverlay(AppOverlay.LICENSES) },
             )
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            DeveloperPreviewPanel(
-                isPro = state.isPro,
-                onTier = vm::setTier,
-            )
-        }
+        item(span = { GridItemSpan(maxLineSpan) }) { DeveloperPreviewPanel(state.isPro, vm::setTier) }
     }
 }
 
@@ -235,11 +229,14 @@ private fun AccountAndSyncPanel(
 ) {
     if (!state.authCapabilities.isSignInSupported) {
         Panel(
-            title = "Offline Privacy & Local Backup",
-            subtitle = "100% open-source build. Zero internet permission, zero trackers, and zero Google services.",
+            title = stringResource(R.string.settings_foss_title),
+            subtitle = stringResource(R.string.settings_foss_subtitle),
         ) {
             Text(
-                "${state.allActive.size + state.archived.size + state.vaulted.size} indexed card(s) stored locally.",
+                stringResource(
+                    R.string.settings_foss_stored_count_format,
+                    state.allActive.size + state.archived.size + state.vaulted.size,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
             )
             FlowRow(
@@ -247,10 +244,18 @@ private fun AccountAndSyncPanel(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Button(onClick = onExportBackup, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Export JSON Backup", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(R.string.settings_btn_export_json_backup),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 OutlinedButton(onClick = onRestoreBackup, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Restore Backup", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(R.string.settings_btn_restore_backup),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -258,8 +263,8 @@ private fun AccountAndSyncPanel(
     }
 
     Panel(
-        title = "Account & Cloud Sync",
-        subtitle = "SnapIndex works fully offline. Signing in is optional for cloud index backup.",
+        title = stringResource(R.string.settings_account_title),
+        subtitle = stringResource(R.string.settings_account_subtitle),
     ) {
         when (val account = state.account) {
             AccountState.SignedOut -> {
@@ -267,10 +272,14 @@ private fun AccountAndSyncPanel(
                     onClick = onOpenAuth,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_open_auth"),
                 ) {
-                    Text("Sign In / Create Account", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(R.string.settings_btn_sign_in_create),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 Text(
-                    "Back up OCR text, smart tags, pins, and preferences to your private cloud account.",
+                    stringResource(R.string.settings_account_backup_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -313,7 +322,13 @@ private fun SignedInAccountDetails(
         ) {
             Icon(Icons.Filled.CloudSync, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
             Text(
-                if (syncState.status == CloudSyncStatus.SYNCING) "Syncing…" else "Sync Now",
+                stringResource(
+                    if (syncState.status == CloudSyncStatus.SYNCING) {
+                        R.string.settings_btn_syncing
+                    } else {
+                        R.string.settings_btn_sync_now
+                    },
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -323,7 +338,7 @@ private fun SignedInAccountDetails(
             enabled = syncState.status != CloudSyncStatus.SYNCING && !isDeleting,
             modifier = Modifier.heightIn(min = 48.dp).testTag("btn_logout"),
         ) {
-            Text("Log Out", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.settings_btn_log_out), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     TextButton(
@@ -332,7 +347,11 @@ private fun SignedInAccountDetails(
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
         modifier = Modifier.heightIn(min = 48.dp).testTag("btn_delete_account"),
     ) {
-        Text(if (isDeleting) "Deleting Account…" else "Delete Account")
+        Text(
+            stringResource(
+                if (isDeleting) R.string.settings_btn_deleting_account else R.string.settings_btn_delete_account,
+            ),
+        )
     }
 }
 
@@ -374,7 +393,8 @@ private fun SignedInAccountHeader(account: AccountState.SignedIn, syncState: Clo
                 )
             }
             Text(
-                "${account.provider.label.uppercase()} · ${syncState.status.label.uppercase()}",
+                "${stringResource(account.provider.labelRes).uppercase()} · " +
+                    stringResource(syncState.status.labelRes).uppercase(),
                 style = StampMonoStyle,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
@@ -387,13 +407,11 @@ private fun SignedInAccountHeader(account: AccountState.SignedIn, syncState: Clo
 @Composable
 private fun PlanPanel(isPro: Boolean, onOpenPlans: () -> Unit) {
     Panel(
-        title = "Subscription & Plan",
+        title = stringResource(R.string.settings_plan_title),
         subtitle =
-        if (isPro) {
-            "SnapIndex Pro is active — semantic search, receipt export, smart purge & vault are unlocked."
-        } else {
-            "Core offline OCR, search & smart chips are free. Upgrade for semantic recall, exports & vault."
-        },
+        stringResource(
+            if (isPro) R.string.settings_plan_pro_subtitle else R.string.settings_plan_free_subtitle,
+        ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -401,7 +419,7 @@ private fun PlanPanel(isPro: Boolean, onOpenPlans: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                if (isPro) "CURRENT TIER: PRO" else "CURRENT TIER: FREE",
+                stringResource(if (isPro) R.string.settings_tier_pro else R.string.settings_tier_free),
                 style = StampMonoStyle,
                 color = if (isPro) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
             )
@@ -416,7 +434,11 @@ private fun PlanPanel(isPro: Boolean, onOpenPlans: () -> Unit) {
             onClick = onOpenPlans,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_open_subscription"),
         ) {
-            Text("Compare Plans & Manage Subscription", maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                stringResource(R.string.settings_btn_compare_plans),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -431,28 +453,28 @@ private fun PreferencesPanel(
     onDefaultExport: (ExportFormat) -> Unit,
 ) {
     Panel(
-        title = "App Preferences",
-        subtitle = "Editorial Newsprint light & Press Room dark surfaces. Mint & indigo pills stay crisp.",
+        title = stringResource(R.string.settings_prefs_title),
+        subtitle = stringResource(R.string.settings_prefs_subtitle),
     ) {
-        Text("Theme", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.settings_theme_label), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeMode.entries.forEach { mode ->
                 FilterChip(
                     selected = state.themeMode == mode,
                     onClick = { onThemeMode(mode) },
-                    label = { Text(mode.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = { Text(stringResource(mode.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
             }
         }
-        TogglePreferenceRow("Material You paper tint", state.paperTint, onPaperTint)
-        TogglePreferenceRow("Tactile swipe & pill haptics", state.hapticsEnabled, onHaptics)
-        Text("Default receipt export format", style = MaterialTheme.typography.titleSmall)
+        TogglePreferenceRow(stringResource(R.string.settings_toggle_paper_tint), state.paperTint, onPaperTint)
+        TogglePreferenceRow(stringResource(R.string.settings_toggle_haptics), state.hapticsEnabled, onHaptics)
+        Text(stringResource(R.string.settings_export_format_label), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ExportFormat.entries.forEach { format ->
                 FilterChip(
                     selected = state.defaultExportFormat == format,
                     onClick = { onDefaultExport(format) },
-                    label = { Text(format.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = { Text(stringResource(format.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
             }
         }
@@ -483,26 +505,35 @@ private fun TogglePreferenceRow(label: String, checked: Boolean, onChanged: (Boo
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun IndexingPanel(state: SnapUiState, onGrant: () -> Unit, onReindex: () -> Unit, onDemo: (Boolean) -> Unit) {
-    Panel("Screenshot Indexing", "OCR engine: ${state.engineName}") {
+    Panel(
+        stringResource(R.string.settings_indexing_title),
+        stringResource(R.string.settings_indexing_engine_format, state.engineName),
+    ) {
         Text(
-            if (state.hasPermission) {
-                "Screenshots folder access granted."
-            } else {
-                "Screenshots folder access not granted — using demo deck."
-            },
+            stringResource(
+                if (state.hasPermission) R.string.settings_indexing_granted else R.string.settings_indexing_not_granted,
+            ),
             style = MaterialTheme.typography.bodyMedium,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!state.hasPermission) {
                 Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Grant access", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        stringResource(R.string.settings_btn_grant_access),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             OutlinedButton(onClick = onReindex, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Re-index now", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.settings_btn_reindex_now),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        TogglePreferenceRow("Demo screenshot deck", state.demoEnabled, onDemo)
+        TogglePreferenceRow(stringResource(R.string.settings_toggle_demo_deck), state.demoEnabled, onDemo)
     }
 }
 
@@ -516,27 +547,39 @@ private fun DataPrivacyPanel(
     onTerms: () -> Unit,
 ) {
     Panel(
-        title = "Data & Privacy",
-        subtitle = "Channel: ${DistributionInfo.CHANNEL}. Manage portable JSON backups, cache & policies.",
+        title = stringResource(R.string.settings_data_privacy_title),
+        subtitle = stringResource(R.string.settings_data_privacy_subtitle_format, DistributionInfo.CHANNEL),
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = onExportBackup,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_export_backup"),
             ) {
-                Text("Export Backup", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.settings_btn_export_backup),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             OutlinedButton(
                 onClick = onRestoreBackup,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_import_backup"),
             ) {
-                Text("Restore Backup", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.settings_btn_restore_backup),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             OutlinedButton(
                 onClick = onClearCache,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_clear_cache"),
             ) {
-                Text("Clear Cache", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.settings_btn_clear_cache),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -545,13 +588,13 @@ private fun DataPrivacyPanel(
                 onClick = onPrivacy,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_privacy_policy"),
             ) {
-                Text("Privacy Policy")
+                Text(stringResource(R.string.settings_btn_privacy_policy))
             }
             TextButton(
                 onClick = onTerms,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_terms_service"),
             ) {
-                Text("Terms of Service")
+                Text(stringResource(R.string.settings_btn_terms_service))
             }
         }
     }
@@ -561,34 +604,43 @@ private fun DataPrivacyPanel(
 @Composable
 private fun AboutGrowthPanel(onRate: () -> Unit, onShare: () -> Unit, onFeedback: () -> Unit, onLicenses: () -> Unit) {
     Panel(
-        title = "About & Growth",
-        subtitle = "SnapIndex v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · Apache-2.0 Open Source",
+        title = stringResource(R.string.settings_about_title),
+        subtitle =
+        stringResource(
+            R.string.settings_about_subtitle_format,
+            BuildConfig.VERSION_NAME,
+            BuildConfig.VERSION_CODE,
+        ),
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = onRate,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_rate_app"),
             ) {
-                Text("Rate App", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.settings_btn_rate_app), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onShare,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_share_app"),
             ) {
-                Text("Share App", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.settings_btn_share_app), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onFeedback,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_send_feedback"),
             ) {
-                Text("Send Feedback", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.settings_btn_send_feedback),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         TextButton(
             onClick = onLicenses,
             modifier = Modifier.heightIn(min = 48.dp).testTag("btn_licenses"),
         ) {
-            Text("Open-Source Licenses")
+            Text(stringResource(R.string.settings_btn_licenses))
         }
     }
 }
@@ -613,16 +665,19 @@ private fun DeveloperPreviewPanel(isPro: Boolean, onTier: (AppTier) -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Developer & QA Preview", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.settings_dev_title), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Test Free and Pro tiers locally without charges",
+                        stringResource(R.string.settings_dev_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Icon(
                     if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = if (expanded) "Collapse preview tools" else "Expand preview tools",
+                    contentDescription =
+                    stringResource(
+                        if (expanded) R.string.cd_collapse_preview else R.string.cd_expand_preview,
+                    ),
                 )
             }
             AnimatedVisibility(visible = expanded) {
@@ -641,14 +696,16 @@ private fun DeveloperPreviewPanel(isPro: Boolean, onTier: (AppTier) -> Unit) {
                             ).testTag("switch_pro_preview"),
                     ) {
                         Text(
-                            if (isPro) "Preview Tier: Pro Active" else "Preview Tier: Free",
+                            stringResource(
+                                if (isPro) R.string.settings_dev_tier_pro else R.string.settings_dev_tier_free,
+                            ),
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Switch(checked = isPro, onCheckedChange = null)
                     }
                     Text(
-                        "Distribution: ${DistributionInfo.CHANNEL}",
+                        stringResource(R.string.settings_dev_distribution_format, DistributionInfo.CHANNEL),
                         style = StampMonoStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -724,12 +781,13 @@ private fun initialsFor(displayName: String, email: String): String {
     }
 }
 
+@Composable
 private fun syncSummaryLine(syncState: CloudSyncState): String {
     val lastMs = syncState.lastSyncedAtMs
     return if (lastMs == null || lastMs <= 0L) {
-        syncState.message ?: "Not synced yet — tap Sync Now to back up your index."
+        syncState.message ?: stringResource(R.string.settings_sync_not_synced)
     } else {
         val stamp = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(lastMs))
-        "Last synced: $stamp · ${syncState.syncedCardCount} card(s)"
+        stringResource(R.string.settings_sync_last_synced_format, stamp, syncState.syncedCardCount)
     }
 }

@@ -7,6 +7,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import io.appfactory.snapindex.R
 import java.lang.ref.WeakReference
 
 /** Biometric / device-credential gate for the Private Vault (Pro). */
@@ -68,8 +69,8 @@ class BiometricVaultLock(private val context: Context) : VaultLock {
         val builder =
             BiometricPrompt.PromptInfo
                 .Builder()
-                .setTitle("Unlock Private Vault")
-                .setSubtitle("Screenshots in the vault stay hidden until you authenticate")
+                .setTitle(context.getString(R.string.vault_prompt_title))
+                .setSubtitle(context.getString(R.string.vault_prompt_subtitle))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             builder.setAllowedAuthenticators(modernAuthenticators)
         } else {

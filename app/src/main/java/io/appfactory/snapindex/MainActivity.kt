@@ -1,5 +1,6 @@
 package io.appfactory.snapindex
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -19,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import io.appfactory.snapindex.domain.ThemeMode
+import io.appfactory.snapindex.platform.AppLocaleManager
 import io.appfactory.snapindex.platform.BiometricVaultLock
 import io.appfactory.snapindex.ui.AppRoot
 import io.appfactory.snapindex.ui.screens.SnapIndexViewModel
@@ -31,6 +33,10 @@ class MainActivity : FragmentActivity() {
     private var searchSignal by mutableIntStateOf(0)
     private var focusSignal by mutableIntStateOf(0)
     private var focusKey by mutableStateOf<String?>(null)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

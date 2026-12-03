@@ -29,9 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.platform.DistributionInfo
 import io.appfactory.snapindex.ui.theme.StampMonoStyle
 
@@ -45,17 +47,19 @@ fun LegalDocumentSheet(kind: LegalDocKind, onDismiss: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         val title =
-            when (kind) {
-                LegalDocKind.PRIVACY_POLICY -> "Privacy Policy"
-                LegalDocKind.TERMS_OF_SERVICE -> "Terms of Service"
-            }
+            stringResource(
+                when (kind) {
+                    LegalDocKind.PRIVACY_POLICY -> R.string.settings_btn_privacy_policy
+                    LegalDocKind.TERMS_OF_SERVICE -> R.string.settings_btn_terms_service
+                },
+            )
         val sections =
             when (kind) {
                 LegalDocKind.PRIVACY_POLICY -> privacySections()
                 LegalDocKind.TERMS_OF_SERVICE -> termsSections()
             }
         SheetBody(
-            stamp = "SNAPINDEX · ${DistributionInfo.CHANNEL.uppercase()}",
+            stamp = stringResource(R.string.legal_stamp_format, DistributionInfo.CHANNEL.uppercase()),
             title = title,
             sections = sections,
             onDismiss = onDismiss,
@@ -73,8 +77,8 @@ fun OpenSourceLicensesSheet(onDismiss: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         SheetBody(
-            stamp = "APACHE-2.0 & SIL OFL 1.1",
-            title = "Open-Source Licenses",
+            stamp = stringResource(R.string.legal_licenses_stamp),
+            title = stringResource(R.string.settings_btn_licenses),
             sections = licenseSections(),
             onDismiss = onDismiss,
         )
@@ -104,7 +108,10 @@ private fun SheetBody(stamp: String, title: String, sections: List<Pair<String, 
                 Text(title, style = MaterialTheme.typography.headlineSmall)
             }
             IconButton(onClick = onDismiss) {
-                Icon(Icons.Filled.Close, contentDescription = "Close $title")
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.cd_close_sheet_format, title),
+                )
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -126,59 +133,49 @@ private fun SheetBody(stamp: String, title: String, sections: List<Pair<String, 
         }
         Spacer(Modifier.height(4.dp))
         Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text("Done")
+            Text(stringResource(R.string.action_done))
         }
     }
 }
 
-private fun privacySections(): List<Pair<String, String>> = listOf(
-    "On-Device Screenshot Processing" to
-        "All OCR text extraction, QR decoding, semantic concept indexing, receipt parsing, and smart chip " +
-        "detection execute locally on your phone. Your original screenshot image files are never uploaded.",
-    "Strictly Scoped Media Access" to
-        "SnapIndex reads only your Screenshots collection (or images you explicitly share into the app). " +
-        "Your personal camera roll and unrelated folders are never scanned.",
-    "Account & Cloud Sync (${if (DistributionInfo.IS_FOSS) "FOSS Offline Edition" else "Google Play Edition"})" to
-        if (DistributionInfo.IS_FOSS) {
-            "The FOSS edition has zero internet permission, zero analytics, and zero third-party SDKs. " +
-                "Backups happen exclusively via local JSON export files that you control."
-        } else {
-            "Sign-In is 100% optional. If you sign in with Google or Email/Password and tap Sync Now, only " +
-                "your text index metadata and app preferences are stored in your private, tenant-isolated " +
-                "Firestore user space. You can log out or permanently delete your cloud account at any time."
-        },
-    "Local Vault Security" to
-        "Screenshots placed in Private Vault require biometric or device credential authentication to view " +
-        "and automatically enable Android screen capture protection (FLAG_SECURE) while unlocked.",
-)
+@Composable
+private fun privacySections(): List<Pair<String, String>> {
+    val channelLabel =
+        stringResource(if (DistributionInfo.IS_FOSS) R.string.legal_channel_foss else R.string.legal_channel_play)
+    val channelBody =
+        stringResource(
+            if (DistributionInfo.IS_FOSS) {
+                R.string.legal_privacy_sec3_foss_body
+            } else {
+                R.string.legal_privacy_sec3_play_body
+            },
+        )
+    return listOf(
+        stringResource(R.string.legal_privacy_sec1_title) to stringResource(R.string.legal_privacy_sec1_body),
+        stringResource(R.string.legal_privacy_sec2_title) to stringResource(R.string.legal_privacy_sec2_body),
+        stringResource(R.string.legal_privacy_sec3_title_format, channelLabel) to channelBody,
+        stringResource(R.string.legal_privacy_sec4_title) to stringResource(R.string.legal_privacy_sec4_body),
+    )
+}
 
+@Composable
 private fun termsSections(): List<Pair<String, String>> = listOf(
-    "License & Ownership" to
-        "SnapIndex is open-source software licensed under the Apache License 2.0. You retain full ownership " +
-        "and control of your screenshots, extracted text, exports, and backups.",
-    "Local & Cloud Availability" to
-        "Core offline indexing, search, and entity chips are provided free of charge without mandatory " +
-        "registration. Optional Pro tools and cloud sync features are provided as-is without warranty.",
-    "Account Termination & Deletion" to
-        "You may stop using cloud sync or delete your account at any time from Settings → Account. " +
-        "Deleting your account permanently removes your cloud index backups and authentication record while " +
-        "preserving your local device files.",
-    "Contact" to
-        "Questions or privacy requests can be sent anytime to maanindersinghsidhu@gmail.com.",
+    stringResource(R.string.legal_terms_sec1_title) to stringResource(R.string.legal_terms_sec1_body),
+    stringResource(R.string.legal_terms_sec2_title) to stringResource(R.string.legal_terms_sec2_body),
+    stringResource(R.string.legal_terms_sec3_title) to stringResource(R.string.legal_terms_sec3_body),
+    stringResource(R.string.legal_terms_sec4_title) to stringResource(R.string.legal_terms_sec4_body),
 )
 
+@Composable
 private fun licenseSections(): List<Pair<String, String>> = listOf(
-    "SnapIndex Core (Apache-2.0)" to
-        "Kotlin, AndroidX Core/Activity/Lifecycle, Jetpack Compose & Material 3, Room SQLite + FTS5, " +
-        "DataStore Preferences, Jetpack Glance, WorkManager, and AndroidX Biometric.",
-    "OCR & Barcode Engines" to
-        if (DistributionInfo.IS_FOSS) {
-            "Tesseract4Android (Apache-2.0) and ZXing Core (Apache-2.0) for 100% offline open-source recognition."
-        } else {
-            "Google ML Kit Text Recognition v2, Barcode Scanning, Credential Manager, and Firebase SDKs " +
-                "(isolated strictly to the Play build flavor)."
-        },
-    "Bundled Open-Source Typography (SIL OFL 1.1)" to
-        "Instrument Serif, Newsreader, IBM Plex Sans, and JetBrains Mono — bundled locally with zero " +
-        "runtime font downloads.",
+    stringResource(R.string.legal_licenses_sec1_title) to stringResource(R.string.legal_licenses_sec1_body),
+    stringResource(R.string.legal_licenses_sec2_title) to
+        stringResource(
+            if (DistributionInfo.IS_FOSS) {
+                R.string.legal_licenses_sec2_foss_body
+            } else {
+                R.string.legal_licenses_sec2_play_body
+            },
+        ),
+    stringResource(R.string.legal_licenses_sec3_title) to stringResource(R.string.legal_licenses_sec3_body),
 )

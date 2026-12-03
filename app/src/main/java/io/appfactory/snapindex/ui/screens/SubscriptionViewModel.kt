@@ -1,5 +1,6 @@
 package io.appfactory.snapindex.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -7,6 +8,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.appfactory.snapindex.AppContainer
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.platform.AppTier
 import io.appfactory.snapindex.platform.BillingPlan
 import io.appfactory.snapindex.platform.DistributionInfo
@@ -23,6 +25,8 @@ data class SubscriptionUiState(
     val selectedPlan: BillingPlan = BillingPlan.YEARLY,
     val isProcessing: Boolean = false,
     val statusMessage: String? = null,
+    @StringRes val statusMessageRes: Int? = null,
+    @StringRes val statusPlanTitleRes: Int? = null,
 )
 
 class SubscriptionViewModel(
@@ -58,18 +62,32 @@ class SubscriptionViewModel(
 
     fun requestUpgrade() {
         val state = _uiState.value
-        val msg =
+        val (msg, resId, planRes) =
             when {
                 state.isFoss ->
-                    "You are using the open-source edition. Enable Pro tools anytime in " +
-                        "Settings → Developer & QA Preview."
+                    Triple(
+                        "You are using the open-source edition. Enable Pro tools anytime in " +
+                            "Settings → Developer & QA Preview.",
+                        R.string.sub_status_foss,
+                        null,
+                    )
                 state.isBillingLive ->
-                    "Opening Google Play checkout for ${state.selectedPlan.title}…"
+                    Triple(
+                        "Opening Google Play checkout for ${state.selectedPlan.title}…",
+                        R.string.sub_status_live_format,
+                        state.selectedPlan.titleRes,
+                    )
                 else ->
-                    "Google Play checkout is opening soon. Test every Pro workflow tool anytime in " +
-                        "Settings → Developer & QA Preview."
+                    Triple(
+                        "Google Play checkout is opening soon. Test every Pro workflow tool anytime in " +
+                            "Settings → Developer & QA Preview.",
+                        R.string.sub_status_preview,
+                        null,
+                    )
             }
-        _uiState.update { it.copy(statusMessage = msg) }
+        _uiState.update {
+            it.copy(statusMessage = msg, statusMessageRes = resId, statusPlanTitleRes = planRes)
+        }
     }
 
     fun restorePurchases() {
@@ -77,23 +95,33 @@ class SubscriptionViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessing = true) }
             val result = container.entitlements.restorePurchases()
-            val msg =
+            val (msg, resId) =
                 result.fold(
                     onSuccess = { restoredTier ->
                         if (restoredTier == AppTier.PRO) {
-                            "SnapIndex Pro access restored."
+                            "SnapIndex Pro access restored." to R.string.sub_restore_pro
                         } else {
-                            "Checked Google Play purchases — currently on Free Plan."
+                            "Checked Google Play purchases — currently on Free Plan." to R.string.sub_restore_free
                         }
                     },
-                    onFailure = { "Unable to verify purchases right now. Please check your connection." },
+                    onFailure = {
+                        "Unable to verify purchases right now. Please check your connection." to
+                            R.string.sub_restore_error
+                    },
                 )
-            _uiState.update { it.copy(isProcessing = false, statusMessage = msg) }
+            _uiState.update {
+                it.copy(
+                    isProcessing = false,
+                    statusMessage = msg,
+                    statusMessageRes = resId,
+                    statusPlanTitleRes = null,
+                )
+            }
         }
     }
 
     fun clearStatus() {
-        _uiState.update { it.copy(statusMessage = null) }
+        _uiState.update { it.copy(statusMessage = null, statusMessageRes = null, statusPlanTitleRes = null) }
     }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {

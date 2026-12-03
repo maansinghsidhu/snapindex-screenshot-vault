@@ -1,0 +1,6 @@
+SnapIndex 1.0.0 — İlk Sürüm:
+• Çevrimdışı artımlı OCR ve FTS5 arama
+• Otomatik gruplar ve 1 dokunuş akıllı çipler
+• Glance widget, Hızlı Ayarlar ve Paylaşım Hedefi
+• Cihaz içi Pro araçlar, anlamsal arama ve kasa
+• FOSS'ta sıfır internet, reklamsız, açık kaynak

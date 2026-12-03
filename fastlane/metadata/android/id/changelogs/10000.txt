@@ -1,0 +1,6 @@
+SnapIndex 1.0.0 — Rilis Awal:
+• OCR bertahap offline & pencarian FTS5
+• Kategori otomatis & chip entitas pintar 1-ketuk
+• Widget Glance, ubin Setelan Cepat & Target Berbagi
+• Alat Pro di perangkat, pencarian semantik & brankas
+• Tanpa internet di FOSS, tanpa iklan, sumber terbuka

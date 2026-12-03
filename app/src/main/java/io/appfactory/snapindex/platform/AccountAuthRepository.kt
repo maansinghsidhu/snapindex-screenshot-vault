@@ -1,6 +1,8 @@
 package io.appfactory.snapindex.platform
 
 import android.content.Context
+import androidx.annotation.StringRes
+import io.appfactory.snapindex.R
 import kotlinx.coroutines.flow.StateFlow
 
 enum class AuthProvider(val label: String) {
@@ -8,6 +10,17 @@ enum class AuthProvider(val label: String) {
     LOCAL_PREVIEW("Offline Preview"),
     GOOGLE_FIREBASE("Google"),
     EMAIL_FIREBASE("Email"),
+    ;
+
+    @get:StringRes
+    val labelRes: Int
+        get() =
+            when (this) {
+                NONE -> R.string.auth_provider_none
+                LOCAL_PREVIEW -> R.string.auth_provider_local_preview
+                GOOGLE_FIREBASE -> R.string.auth_provider_google
+                EMAIL_FIREBASE -> R.string.auth_provider_email
+            }
 }
 
 sealed interface AccountState {

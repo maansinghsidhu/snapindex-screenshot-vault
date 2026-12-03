@@ -1,0 +1,27 @@
+Cari teks di tangkapan layar secara offline dengan SnapIndex — alternatif Pixel Screenshots yang cepat dan open-source untuk setiap ponsel Android.
+
+Temukan struk belanja di tangkapan layar, tarik kode 2FA, ambil boarding pass, dan cari obrolan tersimpan dalam hitungan milidetik — tanpa unggahan cloud, pendaftaran wajib, atau pengurasan baterai AI bergiga-giga. SnapIndex berfungsi sebagai pengelola tangkapan layar dan dek OCR Android yang fokus, hanya membaca folder Screenshots Anda sehingga galeri kamera Anda tetap pribadi dan rapi.
+
+PENGELOLA TANGKAPAN LAYAR & OCR OFFLINE GRATIS
+• Pengindeks OCR Bertahap Cepat: Mengenali teks dan kode QR langsung di perangkat Anda menggunakan mesin lokal ringan tanpa ketergantungan internet.
+• Pencarian Teks Penuh Instan (FTS5): Didukung SQLite FTS5 untuk menemukan kata persis, nomor pesanan, ID pelacakan, dan cuplikan di seluruh dek tangkapan layar Anda.
+• Kategori Indeks Terkelola Otomatis: Mengarsipkan tangkapan layar secara otomatis ke Struk, Kode & Tiket, Obrolan, Tautan, Meme, dan Lainnya.
+• Chip Entitas Pintar yang Dapat Ditindaklanjuti: Mendeteksi OTP, kode promo, nomor pelacakan, kode QR Wi-Fi, URL, nomor telepon, e-mail, dan tanggal acara sehingga Anda dapat menyalin, bergabung ke Wi-Fi, membuka tautan, atau menelepon dalam satu ketukan.
+• Dek Kartu Indeks Editorial Taktil: Tema terang Newsprint dan gelap Press Room dengan fisika geser-untuk-mengarsipkan, kontrol pulihkan/hapus, dan mulai cepat tanpa login.
+
+FITUR TAMBAHAN ANDROID ASLI
+• Widget Layar Beranda Glance: Sematkan boarding pass aktif, tiket QR, atau kartu kupon langsung di layar beranda Anda bersama bilah pencarian tangkapan layar 1-ketukan.
+• Ubin Setelan Cepat: Ketuk "Indeks & Sematkan Tangkapan Layar Terbaru" dari Setelan Cepat untuk langsung mengindeks dan menyematkan tangkapan terbaru Anda.
+• Target Berbagi & Pintasan Aplikasi: Bagikan satu atau beberapa gambar dari aplikasi apa pun langsung ke SnapIndex, atau tekan lama ikon aplikasi untuk langsung masuk ke Cari tangkapan layar.
+
+ALAT ALUR KERJA PRO DI PERANGKAT
+• Pencarian Konsep Semantik: Indeks semantik ringan di perangkat menemukan konsep seperti "sepatu biru" atau "struk sushi" dengan alasan kecocokan yang jelas — tanpa pelambatan termal LLM multi-GB.
+• Ekstraktor Struk & Pengeluaran + Ekspor CSV/Markdown: Secara otomatis menarik merchant, tanggal, pajak, total, dan mata uang dari tangkapan layar struk dan mengekspornya ke CSV atau Markdown dalam satu ketukan.
+• Aturan Pembersihan Pintar Kedaluwarsa Otomatis: Mengarsipkan kode 2FA sementara, pelacakan pengiriman, dan entri tiket parkir secara otomatis setelah 7 atau 30 hari sambil menjaga gambar asli Anda tetap aman.
+• Brankas Pribadi Biometrik: Kunci tangkapan layar keuangan atau identitas sensitif di balik biometrik perangkat, menyembunyikannya dari dek utama, hasil pencarian, widget, dan ekspor.
+
+100% PRIVASI & SUMBER TERBUKA
+• Arsitektur Offline-First: Dibangun offline-first tanpa izin INTERNET di build FOSS — tangkapan layar, teks OCR, dan indeks pencarian Anda tetap di perangkat Anda, dengan cadangan & pemulihan JSON portabel.
+• Sinkronisasi Cloud Opsional (Google Play): Masuk secara opsional dengan Google atau Email/Kata Sandi untuk mencadangkan metadata indeks dan preferensi Anda — atau tetap offline selamanya dan hapus akun Anda kapan saja di Setelan.
+• Tanpa Iklan, Tanpa Pelacak, Tanpa Dinding Pendaftaran: Tidak ada SDK analitik, tidak ada jaringan iklan, dan tidak ada pembuatan akun paksa.
+• Sumber Terbuka (Apache-2.0): Basis kode Kotlin & Jetpack Compose yang dapat diaudit dengan build FOSS yang dapat direproduksi.

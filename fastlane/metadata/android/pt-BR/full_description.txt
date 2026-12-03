@@ -1,0 +1,27 @@
+Busque texto em capturas de tela offline com o SnapIndex — a alternativa rápida e de código aberto ao Pixel Screenshots feita para qualquer celular Android.
+
+Encontre recibos em prints, recupere códigos 2FA, abra cartões de embarque e pesquise conversas salvas em milissegundos — sem envios para a nuvem, sem cadastro obrigatório e sem IA pesada de vários GB drenando a bateria. O SnapIndex atua como um organizador de capturas e fichário OCR para Android, lendo apenas sua pasta de Capturas para que seu rolo de câmera continue privado e organizado.
+
+ORGANIZADOR E OCR DE CAPTURAS GRÁTIS E OFFLINE
+• Indexador OCR incremental rápido: Reconhece texto e códigos QR direto no dispositivo com motores locais leves e zero dependência de internet.
+• Busca instantânea de texto completo (FTS5): Baseada em SQLite FTS5 para achar palavras exatas, números de pedido, códigos de rastreio e trechos no seu fichário.
+• Pastas de índice automáticas: Classifica suas capturas automaticamente em Recibos, Códigos e ingressos, Conversas, Links, Memes e Outros.
+• Chips inteligentes e acionáveis: Detecta OTPs, cupons promocionais, códigos de rastreio, QR de Wi-Fi, URLs, telefones, e-mails e datas de eventos para copiar, conectar ao Wi-Fi, abrir links ou ligar em um toque.
+• Fichário editorial tátil de cartões: Temas Papel jornal claro e Redação escuro com física de deslizar para arquivar, restaurar/excluir e início sem login.
+
+EXTRAS NATIVOS DO ANDROID
+• Widget Glance na tela inicial: Fixe um cartão de embarque, ingresso QR ou cupom ativo direto na tela inicial com uma barra de busca em 1 toque.
+• Bloco de Configurações Rápidas: Toque em «Indexar e fixar última captura» nas Configurações Rápidas para indexar e fixar seu print mais recente na hora.
+• Destino de compartilhamento e atalho do app: Compartilhe uma ou várias imagens de qualquer app direto no SnapIndex, ou pressione o ícone para ir direto para Buscar capturas.
+
+FERRAMENTAS PRO NO DISPOSITIVO
+• Busca semântica por conceitos: Índice semântico leve no dispositivo encontra conceitos como «tênis azul» ou «recibo sushi» com notas claras do motivo da correspondência — sem aquecimento de LLMs gigantes.
+• Extrator de recibos e despesas + Exportação CSV/Markdown: Extrai estabelecimento, data, impostos, total e moeda de recibos e exporta para CSV ou Markdown em um toque.
+• Regras de limpeza inteligente automática: Arquiva automaticamente códigos 2FA temporários, rastreios de entrega e tíquetes de estacionamento após 7 ou 30 dias mantendo suas imagens originais seguras.
+• Cofre privado biométrico: Tranca capturas financeiras ou documentos sensíveis atrás da biometria do dispositivo, ocultando-os do fichário principal, busca, widget e exportações.
+
+100% PRIVACIDADE E CÓDIGO ABERTO
+• Arquitetura Offline-First: Construído offline primeiro com zero permissão INTERNET nas compilações FOSS — suas capturas, texto OCR e índice ficam no aparelho, com backup e restauração JSON portátil.
+• Sincronização em nuvem opcional (Google Play): Entre opcionalmente com Google ou E-mail/Senha para salvar metadados do índice e preferências — ou siga offline para sempre e exclua sua conta quando quiser em Configurações.
+• Zero anúncios, zero rastreadores, zero cadastro obrigatório: Sem SDKs de análise, sem redes de anúncios e sem criação forçada de conta.
+• Código aberto (Apache-2.0): Código Kotlin e Jetpack Compose auditável com compilações FOSS reproduzíveis.

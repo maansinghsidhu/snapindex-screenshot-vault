@@ -30,9 +30,11 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import io.appfactory.snapindex.MainActivity
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.SnapIndexApp
 import io.appfactory.snapindex.data.pinned
 import io.appfactory.snapindex.domain.EntityType
+import io.appfactory.snapindex.domain.WifiCredentials
 
 data class WidgetPin(val title: String, val bucket: String, val detail: String, val key: String)
 
@@ -47,10 +49,27 @@ class SnapIndexWidget : GlanceAppWidget() {
                     val chip =
                         e.smartEntities.firstOrNull { it.type != EntityType.URL }
                             ?: e.smartEntities.firstOrNull()
+                    val chipDisplay =
+                        chip?.let {
+                            if (it.type == EntityType.WIFI) {
+                                WifiCredentials.parse(it.value)?.ssid?.let { ssid ->
+                                    context.getString(R.string.entity_wifi_join_format, ssid)
+                                } ?: context.getString(R.string.entity_wifi_join)
+                            } else {
+                                it.display
+                            }
+                        }
                     WidgetPin(
                         title = firstLine.take(TITLE_MAX),
-                        bucket = e.bucketEnum.label.uppercase(),
-                        detail = chip?.let { "${it.type.label}: ${it.display}" }.orEmpty(),
+                        bucket = context.getString(e.bucketEnum.labelRes).uppercase(),
+                        detail =
+                        chip?.let {
+                            context.getString(
+                                R.string.widget_detail_format,
+                                context.getString(it.type.labelRes),
+                                chipDisplay.orEmpty(),
+                            )
+                        }.orEmpty(),
                         key = e.key,
                     )
                 }
@@ -71,7 +90,7 @@ class SnapIndexWidget : GlanceAppWidget() {
             }
         provideContent {
             GlanceTheme {
-                IndexCardWidget(pin, searchIntent, openIntent)
+                IndexCardWidget(context, pin, searchIntent, openIntent)
             }
         }
     }
@@ -91,7 +110,7 @@ private val Mint = Color(0xFF10B981)
 private val Indigo = Color(0xFF4F46E5)
 
 @androidx.compose.runtime.Composable
-private fun IndexCardWidget(pin: WidgetPin?, searchIntent: Intent, openIntent: Intent) {
+private fun IndexCardWidget(context: Context, pin: WidgetPin?, searchIntent: Intent, openIntent: Intent) {
     val ink = ColorProvider(day = Ink, night = InkDark)
     Column(
         modifier =
@@ -106,7 +125,11 @@ private fun IndexCardWidget(pin: WidgetPin?, searchIntent: Intent, openIntent: I
         ) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (pin != null) "PINNED · ${pin.bucket}" else "PINNED CARD",
+                    if (pin != null) {
+                        context.getString(R.string.widget_pinned_header_format, pin.bucket)
+                    } else {
+                        context.getString(R.string.widget_default_header)
+                    },
                     style =
                     TextStyle(
                         color = ColorProvider(day = Indigo, night = Mint),
@@ -117,7 +140,7 @@ private fun IndexCardWidget(pin: WidgetPin?, searchIntent: Intent, openIntent: I
             }
             Spacer(GlanceModifier.height(3.dp))
             Text(
-                pin?.title ?: "Pin a boarding pass, QR or coupon",
+                pin?.title ?: context.getString(R.string.widget_empty_title),
                 style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium),
                 maxLines = 2,
             )
@@ -151,10 +174,14 @@ private fun IndexCardWidget(pin: WidgetPin?, searchIntent: Intent, openIntent: I
                 .height(48.dp)
                 .background(ColorProvider(day = RuleLight, night = RuleDark))
                 .cornerRadius(24.dp)
+                .padding(horizontal = 12.dp)
                 .clickable(actionStartActivity(searchIntent)),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Text("  Search screenshots…", style = TextStyle(color = ink, fontSize = 13.sp))
+            Text(
+                context.getString(R.string.widget_search_prompt),
+                style = TextStyle(color = ink, fontSize = 13.sp),
+            )
         }
     }
 }

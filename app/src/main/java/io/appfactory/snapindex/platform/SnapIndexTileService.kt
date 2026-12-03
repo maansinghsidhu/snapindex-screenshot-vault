@@ -8,6 +8,7 @@ import android.service.quicksettings.TileService
 import androidx.core.service.quicksettings.PendingIntentActivityWrapper
 import androidx.core.service.quicksettings.TileServiceCompat
 import io.appfactory.snapindex.MainActivity
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.SnapIndexApp
 import io.appfactory.snapindex.data.pinExclusive
 import kotlinx.coroutines.CancellationException
@@ -20,7 +21,7 @@ import kotlinx.coroutines.launch
 
 /** Quick Settings Tile: `Index & Pin Latest Screenshot`. */
 class SnapIndexTileService : TileService() {
-    private val errorHandler = CoroutineExceptionHandler { _, _ -> resetTile("Index failed") }
+    private val errorHandler = CoroutineExceptionHandler { _, _ -> resetTile(getString(R.string.tile_status_failed)) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + errorHandler)
 
     @Volatile
@@ -28,7 +29,7 @@ class SnapIndexTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
-        resetTile("SnapIndex offline")
+        resetTile(getString(R.string.tile_status_offline))
     }
 
     override fun onClick() {
@@ -42,22 +43,22 @@ class SnapIndexTileService : TileService() {
         indexing = true
         qsTile?.apply {
             state = Tile.STATE_ACTIVE
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) subtitle = "Indexing…"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) subtitle = getString(R.string.tile_status_indexing)
             updateTile()
         }
         scope.launch {
-            var status = "No screenshots"
+            var status = getString(R.string.tile_status_no_screenshots)
             try {
                 val key = container.indexer.indexLatest()
                 if (key != null) {
                     container.repository.pinExclusive(key)
                     container.refreshWidget()
-                    status = "Pinned latest"
+                    status = getString(R.string.tile_status_pinned_latest)
                 }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Throwable) {
-                status = "Index failed"
+                status = getString(R.string.tile_status_failed)
             } finally {
                 indexing = false
                 resetTile(status)
@@ -68,7 +69,7 @@ class SnapIndexTileService : TileService() {
     private fun resetTile(statusText: String) {
         qsTile?.apply {
             state = Tile.STATE_INACTIVE
-            label = "Index & Pin Latest Screenshot"
+            label = getString(R.string.tile_label)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 subtitle = statusText
             }

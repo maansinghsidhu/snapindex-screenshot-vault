@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.PersistableBundle
 import android.provider.CalendarContract
 import android.provider.Settings
+import io.appfactory.snapindex.R
 import io.appfactory.snapindex.domain.EntityType
 import io.appfactory.snapindex.domain.EventDateParser
 import io.appfactory.snapindex.domain.SmartEntity
@@ -24,20 +25,28 @@ class AndroidEntityActionHandler(private val context: Context) : EntityActionHan
     override fun perform(entity: SmartEntity): String = when (entity.type) {
         EntityType.OTP, EntityType.PROMO, EntityType.TRACKING -> copy(entity)
         EntityType.WIFI -> joinWifi(entity)
-        EntityType.URL -> launch(Intent(Intent.ACTION_VIEW, Uri.parse(normalizeUrl(entity.value))), "Opening link")
+        EntityType.URL ->
+            launch(
+                Intent(Intent.ACTION_VIEW, Uri.parse(normalizeUrl(entity.value))),
+                context.getString(R.string.entity_action_opening_link),
+            )
         EntityType.PHONE ->
             launch(
                 Intent(Intent.ACTION_DIAL, Uri.parse("tel:${entity.value.filter { it.isDigit() || it == '+' }}")),
-                "Dialer ready",
+                context.getString(R.string.entity_action_dialer_ready),
             )
         EntityType.EMAIL ->
-            launch(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${entity.value}")), "Composing e-mail")
+            launch(
+                Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${entity.value}")),
+                context.getString(R.string.entity_action_composing_email),
+            )
         EntityType.DATE -> addEvent(entity)
     }
 
     private fun copy(entity: SmartEntity): String {
+        val typeLabel = context.getString(entity.type.labelRes)
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText(entity.type.label, entity.value)
+        val clip = ClipData.newPlainText(typeLabel, entity.value)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && entity.type == EntityType.OTP) {
             clip.description.extras =
                 PersistableBundle().apply {
@@ -46,24 +55,27 @@ class AndroidEntityActionHandler(private val context: Context) : EntityActionHan
         }
         return runCatching {
             clipboard.setPrimaryClip(clip)
-            "Copied ${entity.type.label} ${entity.value}"
+            context.getString(R.string.entity_action_copied_format, typeLabel, entity.value)
         }.getOrElse {
-            "Text is too large for the clipboard"
+            context.getString(R.string.entity_action_clipboard_too_large)
         }
     }
 
     private fun joinWifi(entity: SmartEntity): String {
-        val creds = WifiCredentials.parse(entity.value) ?: return "Unreadable Wi-Fi code"
+        val creds =
+            WifiCredentials.parse(entity.value)
+                ?: return context.getString(R.string.entity_action_wifi_unreadable)
         val intent = buildWifiSuggestionIntent(creds)
         return when {
-            intent != null -> launch(intent, "Joining ${creds.ssid}")
+            intent != null ->
+                launch(intent, context.getString(R.string.entity_action_wifi_joining_format, creds.ssid))
             creds.password.isNotEmpty() -> {
                 copy(SmartEntity(EntityType.PROMO, creds.password))
-                "Password for ${creds.ssid} copied — pick it in Wi-Fi settings"
+                context.getString(R.string.entity_action_wifi_pass_copied_format, creds.ssid)
             }
             else -> {
                 copy(SmartEntity(EntityType.PROMO, creds.ssid))
-                "Network ${creds.ssid} copied"
+                context.getString(R.string.entity_action_wifi_net_copied_format, creds.ssid)
             }
         }
     }
@@ -86,20 +98,25 @@ class AndroidEntityActionHandler(private val context: Context) : EntityActionHan
     }
 
     private fun addEvent(entity: SmartEntity): String {
-        val begin = EventDateParser.parse(entity.value) ?: return "Unreadable date"
+        val begin =
+            EventDateParser.parse(entity.value)
+                ?: return context.getString(R.string.entity_action_date_unreadable)
         val intent =
             Intent(Intent.ACTION_INSERT)
                 .setData(CalendarContract.Events.CONTENT_URI)
                 .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
-                .putExtra(CalendarContract.Events.TITLE, "From screenshot")
-        return launch(intent, "Adding to calendar")
+                .putExtra(
+                    CalendarContract.Events.TITLE,
+                    context.getString(R.string.entity_action_calendar_event_title),
+                )
+        return launch(intent, context.getString(R.string.entity_action_adding_calendar))
     }
 
     private fun launch(intent: Intent, success: String): String = runCatching {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         success
     }.getOrElse {
-        "No app can handle this action"
+        context.getString(R.string.entity_action_no_app)
     }
 
     private fun normalizeUrl(raw: String): String =

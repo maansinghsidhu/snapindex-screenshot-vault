@@ -1,0 +1,27 @@
+Her Android telefon için hızlı ve açık kaynaklı Pixel Screenshots alternatifi SnapIndex ile ekran görüntülerindeki metinleri çevrimdışı arayın.
+
+Ekran görüntülerinden fişleri bulun, 2FA kodlarını açın, biniş kartlarına ulaşın ve kayıtlı sohbetlerde milisaniyeler içinde arama yapın — bulut yüklemesi, zorunlu kayıt veya gigabaytlarca yapay zeka pil tüketimi olmadan. Odaklı bir ekran görüntüsü düzenleyicisi ve OCR Android destesi olarak çalışan SnapIndex yalnızca Screenshots klasörünüzü okur; böylece kamera rulonuz gizli ve düzenli kalır.
+
+ÜCRETSİZ ÇEVRİMDIŞI EKRAN GÖRÜNTÜSÜ DÜZENLEYİCİ & OCR
+• Hızlı Artımlı OCR İndeksleyici: Sıfır internet bağımlılığıyla hafif yerel motorlar kullanarak metinleri ve QR kodlarını doğrudan cihazınızda tanır.
+• Anında Tam Metin Arama (FTS5): SQLite FTS5 ile ekran görüntüsü destenizde tam kelimeleri, sipariş numaralarını, kargo takip kodlarını ve parçaları anında bulun.
+• Otomatik Düzenlenen Dizin Grupları: Ekran görüntülerini otomatik olarak Fişler, Kodlar ve Biletler, Sohbetler, Bağlantılar, Mizah ve Diğer altına dosyalar.
+• Etkileşimli Akıllı Çipler: Tek dokunuşla kopyalama, Wi-Fi'ye katılma, bağlantı açma veya arama için OTP, promosyon, kargo takip, Wi-Fi QR, URL, telefon, e-posta ve etkinlik tarihlerini algılar.
+• Dokunsal Kart Destesi: Kaydırarak arşivleme fiziği, geri yükleme/silme kontrolleri ve oturum açmadan başlangıç ile Gazete Kağıdı açık ve Baskı Odası koyu temalar.
+
+YEREL ANDROID ÖZELLİKLERİ
+• Glance Ana Ekran Widget'ı: Tek dokunuşlu ekran görüntüsü arama çubuğuyla birlikte aktif biniş kartınızı, QR biletinizi veya kuponunuzu ana ekranınıza sabitleyin.
+• Hızlı Ayarlar Karesi: En yeni ekran görüntünüzü anında indeksleyip sabitlemek için Hızlı Ayarlardan "Son Ekran Görüntüsünü İndeksle ve Sabitle"ye dokunun.
+• Paylaşım Hedefi ve Uygulama Kısayolu: Herhangi bir uygulamadan tek veya birden fazla görseli doğrudan SnapIndex'e paylaşın ya da hızlı arama için uygulama simgesine basılı tutun.
+
+CİHAZ İÇİ PRO İŞ AKIŞI ARAÇLARI
+• Anlamsal Kavram Arama: Hafif cihaz içi anlamsal dizin, "mavi spor ayakkabı" veya "suşi fişi" gibi kavramları net eşleşme gerekçeleriyle bulur — devasa LLM ısınması olmadan.
+• Fiş ve Harcama Çıkarıcı + CSV/Markdown Dışa Aktarma: Fiş ekran görüntülerinden satıcı, tarih, vergi, toplam ve para birimini otomatik çıkarıp tek dokunuşla CSV veya Markdown olarak dışa aktarır.
+• Otomatik Süre Dolumu Akıllı Temizleme: Orijinal görsellerinizi korurken geçici 2FA kodlarını, kargo takiplerini ve otopark biletlerini 7 veya 30 gün sonra otomatik arşivler.
+• Biyometrik Özel Kasa: Hassas finans veya kimlik ekran görüntülerini cihaz biyometrisinin arkasına kilitleyerek ana desteden, aramadan, widget'tan ve dışa aktarmalardan gizler.
+
+%100 GİZLİLİK & AÇIK KAYNAK
+• Önce Çevrimdışı Mimari: FOSS sürümlerinde sıfır INTERNET izni — ekran görüntüleri, OCR metni ve arama dizini taşınabilir JSON yedekleme ile cihazınızda kalır.
+• İsteğe Bağlı Bulut Eşitleme (Google Play): Dizin meta verilerinizi ve tercihlerinizi yedeklemek için isteğe bağlı olarak Google veya E-posta/Parola ile oturum açın — ya da sonsuza dek çevrimdışı kalın.
+• Sıfır Reklam, Sıfır İzleyici, Kayıt Duvarı Yok: Analiz SDK'sı yok, reklam ağı yok, zorunlu hesap oluşturma yok.
+• Açık Kaynak (Apache-2.0): Tekrarlanabilir FOSS derlemeleriyle denetlenebilir Kotlin ve Jetpack Compose kod tabanı.

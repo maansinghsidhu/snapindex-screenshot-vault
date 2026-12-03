@@ -1,0 +1,6 @@
+SnapIndex 1.0.0 — Version initiale :
+• OCR incrémental hors ligne et recherche FTS5
+• Dossiers auto et puces intelligentes en 1 geste
+• Widget Glance, tuile rapide et cible de partage
+• Outils Pro locaux, recherche sémantique et coffre
+• Zéro Internet en FOSS, sans pub, open source
