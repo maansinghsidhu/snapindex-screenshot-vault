@@ -59,8 +59,54 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Dual-Flavor Release APKs (R8 Check) & FossDebug APK
-        run: ./gradlew assembleFossRelease assemblePlayRelease assembleFossDebug --no-daemon
+      - name: Build Dual-Flavor Release APKs (R8 Check) & Debug APKs
+        run: ./gradlew assembleFossRelease assemblePlayRelease assembleFossDebug assemblePlayDebug --no-daemon
+
+      - name: FOSS Binary Purity Check
+        run: |
+          python3 - <<'PYEOF'
+          import glob, sys, zipfile
+
+          apks = glob.glob("app/build/outputs/apk/foss/release/*.apk")
+          if not apks:
+              print("ERROR: No FOSS release APK found")
+              sys.exit(1)
+
+          forbidden_manifest = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "com.google.android.gms.permission.AD_ID",
+              "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+              "android.permission.ACCESS_ADSERVICES_AD_ID",
+          ]
+          forbidden_dex = [
+              b"com/google/firebase",
+              b"com/google/mlkit",
+              b"com/google/android/gms",
+              b"com/android/billingclient",
+              b"com/google/android/play",
+          ]
+
+          for apk_path in apks:
+              print(f"Inspecting FOSS release APK: {apk_path}")
+              with zipfile.ZipFile(apk_path, "r") as zf:
+                  manifest_bytes = zf.read("AndroidManifest.xml")
+                  manifest_utf16 = manifest_bytes.decode("utf-16le", errors="ignore")
+                  manifest_utf8 = manifest_bytes.decode("utf-8", errors="ignore")
+                  for perm in forbidden_manifest:
+                      if perm in manifest_utf16 or perm in manifest_utf8:
+                          print(f"FAIL: Forbidden permission {perm} found in FOSS AndroidManifest.xml")
+                          sys.exit(1)
+
+                  dex_names = [n for n in zf.namelist() if n.startswith("classes") and n.endswith(".dex")]
+                  for dn in dex_names:
+                      dex_data = zf.read(dn)
+                      for marker in forbidden_dex:
+                          if marker in dex_data:
+                              print(f"FAIL: Forbidden proprietary marker {marker!r} found in {dn}")
+                              sys.exit(1)
+          print("PASS: FOSS release APK has zero network/ad permissions and zero proprietary GMS/Firebase/Billing classes.")
+          PYEOF
 
       - name: Enable KVM hardware acceleration
         run: |

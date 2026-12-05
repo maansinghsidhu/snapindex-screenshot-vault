@@ -432,4 +432,9 @@
     <string name="entity_action_no_app">Aucune application ne peut traiter cette action</string>
     <string name="vault_prompt_title">Déverrouiller le Coffre privé</string>
     <string name="vault_prompt_subtitle">Les captures du coffre restent masquées jusqu\'à votre authentification</string>
+    <string name="msg_pin_error">Impossible de mettre à jour l’épinglage</string>
+    <string name="msg_archive_error">Impossible d’archiver la capture</string>
+    <string name="msg_delete_error">Impossible de supprimer l’entrée</string>
+    <string name="msg_clear_archive_error">Impossible de vider les archives</string>
+    <string name="msg_purge_error">Impossible d’exécuter la purge intelligente</string>
 </resources>

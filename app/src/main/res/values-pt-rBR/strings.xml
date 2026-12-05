@@ -432,4 +432,9 @@
     <string name="entity_action_no_app">Nenhum app pode realizar esta ação</string>
     <string name="vault_prompt_title">Desbloquear Cofre privado</string>
     <string name="vault_prompt_subtitle">As capturas no cofre ficam ocultas até você se autenticar</string>
+    <string name="msg_pin_error">Não foi possível atualizar a fixação</string>
+    <string name="msg_archive_error">Não foi possível arquivar a captura</string>
+    <string name="msg_delete_error">Não foi possível excluir a entrada</string>
+    <string name="msg_clear_archive_error">Não foi possível limpar o arquivo</string>
+    <string name="msg_purge_error">Não foi possível executar a limpeza inteligente</string>
 </resources>

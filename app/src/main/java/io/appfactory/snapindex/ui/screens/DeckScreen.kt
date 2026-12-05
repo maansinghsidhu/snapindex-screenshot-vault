@@ -51,8 +51,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -152,7 +154,7 @@ private fun SearchHeader(state: SnapUiState, vm: SnapIndexViewModel, searchFocus
         OutlinedTextField(
             value = state.query,
             onValueChange = vm::setQuery,
-            modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
+            modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).testTag("search_input"),
             singleLine = true,
             placeholder = {
                 Text(
@@ -168,7 +170,7 @@ private fun SearchHeader(state: SnapUiState, vm: SnapIndexViewModel, searchFocus
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
-                    IconButton(onClick = { vm.setQuery("") }) {
+                    IconButton(onClick = { vm.setQuery("") }, modifier = Modifier.testTag("btn_clear_search")) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_clear_search))
                     }
                 }
@@ -188,6 +190,7 @@ private fun SemanticFilterRow(state: SnapUiState, vm: SnapIndexViewModel) {
             FilterChip(
                 selected = state.semanticMode && state.isPro,
                 onClick = vm::toggleSemantic,
+                modifier = Modifier.testTag("chip_semantic_search"),
                 label = {
                     Text(
                         stringResource(
@@ -229,6 +232,7 @@ private fun BucketFilterRow(state: SnapUiState, vm: SnapIndexViewModel) {
             FilterChip(
                 selected = state.bucket == null,
                 onClick = { vm.selectBucket(null) },
+                modifier = Modifier.testTag("chip_bucket_all"),
                 label = { Text(stringResource(R.string.filter_all_count_format, state.allActive.size)) },
             )
         }
@@ -236,6 +240,7 @@ private fun BucketFilterRow(state: SnapUiState, vm: SnapIndexViewModel) {
             FilterChip(
                 selected = state.bucket == bucket,
                 onClick = { vm.selectBucket(if (state.bucket == bucket) null else bucket) },
+                modifier = Modifier.testTag("chip_bucket_${bucket.name.lowercase()}"),
                 label = {
                     Text(
                         stringResource(
@@ -302,10 +307,13 @@ private fun PermissionBanner(demoEnabled: Boolean, onGrant: () -> Unit, onPickPh
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp)) {
+                Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_grant_permission")) {
                     Text(stringResource(R.string.action_index_screenshots))
                 }
-                OutlinedButton(onClick = onPickPhotos, modifier = Modifier.heightIn(min = 48.dp)) {
+                OutlinedButton(
+                    onClick = onPickPhotos,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_pick_photos"),
+                ) {
                     Text(stringResource(R.string.action_pick_screenshots))
                 }
             }
@@ -340,11 +348,13 @@ private fun EmptyDeckCard(
                     if (hasFilter) R.string.empty_deck_title_filtered else R.string.empty_deck_title_clear,
                 ),
                 style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
             )
             Text(
                 emptyDeckBody(state, hasHiddenCards),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(2.dp))
             EmptyDeckAction(
@@ -383,21 +393,41 @@ private fun EmptyDeckAction(
     onOpenTools: () -> Unit,
 ) {
     when {
-        hasFilter -> OutlinedButton(onClick = onClearFilters, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_clear_filters))
-        }
-        !state.demoEnabled -> Button(onClick = onEnableDemo, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_load_demo_deck))
-        }
-        !state.hasPermission -> Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_index_screenshots))
-        }
-        hasHiddenCards -> OutlinedButton(onClick = onOpenTools, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_open_tools_archive))
-        }
-        else -> OutlinedButton(onClick = onReindex, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_reindex_screenshots))
-        }
+        hasFilter ->
+            OutlinedButton(
+                onClick = onClearFilters,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_empty_action"),
+            ) {
+                Text(stringResource(R.string.action_clear_filters))
+            }
+        !state.demoEnabled ->
+            Button(
+                onClick = onEnableDemo,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_empty_action"),
+            ) {
+                Text(stringResource(R.string.action_load_demo_deck))
+            }
+        !state.hasPermission ->
+            Button(
+                onClick = onGrant,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_empty_action"),
+            ) {
+                Text(stringResource(R.string.action_index_screenshots))
+            }
+        hasHiddenCards ->
+            OutlinedButton(
+                onClick = onOpenTools,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_empty_action"),
+            ) {
+                Text(stringResource(R.string.action_open_tools_archive))
+            }
+        else ->
+            OutlinedButton(
+                onClick = onReindex,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_empty_action"),
+            ) {
+                Text(stringResource(R.string.action_reindex_screenshots))
+            }
     }
 }
 

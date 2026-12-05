@@ -486,7 +486,7 @@ private fun CardActionBar(
     onArchive: () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-        IconButton(onClick = onPin) {
+        IconButton(onClick = onPin, modifier = Modifier.testTag("btn_pin_${entity.key}")) {
             Icon(
                 if (entity.pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
                 contentDescription =
@@ -503,7 +503,7 @@ private fun CardActionBar(
                 },
             )
         }
-        IconButton(onClick = onVault) {
+        IconButton(onClick = onVault, modifier = Modifier.testTag("btn_vault_${entity.key}")) {
             Icon(
                 if (entity.vaulted) Icons.Filled.LockOpen else Icons.Filled.Lock,
                 contentDescription =
@@ -515,7 +515,7 @@ private fun CardActionBar(
                 tint = if (isPro) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
             )
         }
-        IconButton(onClick = onArchive) {
+        IconButton(onClick = onArchive, modifier = Modifier.testTag("btn_archive_${entity.key}")) {
             Icon(
                 Icons.Filled.Archive,
                 contentDescription = stringResource(R.string.cd_archive_card_format, entity.name),

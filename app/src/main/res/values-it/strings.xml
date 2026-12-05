@@ -317,7 +317,7 @@
     <string name="sub_banner_pro_desc">Tutti gli strumenti di ricerca semantica, esportazione scontrini, pulizia e caveau sono sbloccati.</string>
     <string name="sub_banner_foss_desc">OCR offline e ricerca FTS5 sono sbloccati senza pubblicità.</string>
     <string name="sub_banner_free_desc">Passa a Pro quando vuoi per ricerca semantica, esportazione spese e caveau biometrico.</string>
-    <string name="sub_compare_title">Free vs Pro</string>
+    <string name="sub_compare_title">Gratis vs. Pro</string>
     <string name="cd_included_free">Incluso in Free</string>
     <string name="cd_not_in_free">Non incluso in Free</string>
     <string name="cd_included_pro">Incluso in Pro</string>
@@ -432,4 +432,9 @@
     <string name="entity_action_no_app">Nessuna app può gestire questa azione</string>
     <string name="vault_prompt_title">Sblocca Caveau privato</string>
     <string name="vault_prompt_subtitle">Gli screenshot nel caveau restano nascosti finché non ti autentichi</string>
+    <string name="msg_pin_error">Impossibile aggiornare il fissaggio</string>
+    <string name="msg_archive_error">Impossibile archiviare lo screenshot</string>
+    <string name="msg_delete_error">Impossibile eliminare la voce</string>
+    <string name="msg_clear_archive_error">Impossibile svuotare l’archivio</string>
+    <string name="msg_purge_error">Impossibile eseguire la pulizia intelligente</string>
 </resources>

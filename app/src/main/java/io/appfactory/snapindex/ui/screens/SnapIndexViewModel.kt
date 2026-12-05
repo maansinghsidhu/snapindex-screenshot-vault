@@ -379,7 +379,12 @@ class SnapIndexViewModel(
                 _state.update { it.copy(selectedCard = refreshed, message = msg) }
             }.onFailure { err ->
                 if (err is CancellationException) throw err
-                showMessage(err.message ?: "Unable to update pin state")
+                val msg = err.message
+                if (msg != null) {
+                    showMessage(msg)
+                } else {
+                    showResMessage(R.string.msg_pin_error, "Unable to update pin state")
+                }
             }
         }
     }
@@ -398,7 +403,12 @@ class SnapIndexViewModel(
                 }
             }.onFailure { err ->
                 if (err is CancellationException) throw err
-                showMessage(err.message ?: "Unable to archive screenshot")
+                val msg = err.message
+                if (msg != null) {
+                    showMessage(msg)
+                } else {
+                    showResMessage(R.string.msg_archive_error, "Unable to archive screenshot")
+                }
             }
         }
     }
@@ -418,7 +428,12 @@ class SnapIndexViewModel(
                 }
             }.onFailure { err ->
                 if (err is CancellationException) throw err
-                showMessage(err.message ?: "Unable to delete entry")
+                val msg = err.message
+                if (msg != null) {
+                    showMessage(msg)
+                } else {
+                    showResMessage(R.string.msg_delete_error, "Unable to delete entry")
+                }
             }
         }
     }
@@ -430,7 +445,12 @@ class SnapIndexViewModel(
                 showResMessage(R.string.msg_cleared_archive, "Cleared archived entries")
             }.onFailure { err ->
                 if (err is CancellationException) throw err
-                showMessage(err.message ?: "Unable to clear archive")
+                val msg = err.message
+                if (msg != null) {
+                    showMessage(msg)
+                } else {
+                    showResMessage(R.string.msg_clear_archive_error, "Unable to clear archive")
+                }
             }
         }
     }
@@ -660,7 +680,12 @@ class SnapIndexViewModel(
                 showResMessage(R.string.msg_purge_report_format, msg, report.archived, report.deletedEntries)
             }.onFailure { err ->
                 if (err is CancellationException) throw err
-                showMessage(err.message ?: "Unable to run smart purge")
+                val msg = err.message
+                if (msg != null) {
+                    showMessage(msg)
+                } else {
+                    showResMessage(R.string.msg_purge_error, "Unable to run smart purge")
+                }
             }
         }
     }

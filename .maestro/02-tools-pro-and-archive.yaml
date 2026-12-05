@@ -1,0 +1,177 @@
+appId: io.appfactory.snapindex
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Close app"
+
+- extendedWaitUntil:
+    visible: "SnapIndex"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Sakura Nigiri House"
+    timeout: 10000
+
+# 1. Archive a card & verify Free Tools + Archive Restore
+- tapOn:
+    id: "btn_archive_demo:sushi"
+- extendedWaitUntil:
+    visible: "Undo"
+    timeout: 5000
+- tapOn:
+    id: "nav_tools"
+- extendedWaitUntil:
+    visible: "Receipts & expenses"
+    timeout: 5000
+- takeScreenshot: "maestro-artifacts/buttons/14_tools_free_locked"
+
+- tapOn:
+    id: "btn_pro_lock_receipts"
+- extendedWaitUntil:
+    visible: "SnapIndex Plans"
+    timeout: 5000
+- tapOn:
+    id: "btn_sub_back"
+
+- scrollUntilVisible:
+    element:
+      id: "btn_restore_demo:sushi"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "btn_restore_demo:sushi"
+- extendedWaitUntil:
+    visible: "Nothing archived."
+    timeout: 5000
+- takeScreenshot: "maestro-artifacts/buttons/15_tools_archive_restored"
+
+# 2. Enable Pro Preview in Settings
+- tapOn:
+    id: "nav_settings"
+- scrollUntilVisible:
+    element:
+      id: "section_dev_preview"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "section_dev_preview"
+- scrollUntilVisible:
+    element:
+      id: "switch_pro_preview"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "switch_pro_preview"
+- extendedWaitUntil:
+    visible: "PRO"
+    timeout: 5000
+- takeScreenshot: "maestro-artifacts/buttons/16_settings_pro_enabled"
+
+# 3. Pro Semantic Search + Suggestion Chips + Vault on Deck
+- tapOn:
+    id: "nav_deck"
+- extendedWaitUntil:
+    visible: "Sakura Nigiri House"
+    timeout: 5000
+- tapOn:
+    id: "chip_semantic_search"
+- extendedWaitUntil:
+    visible: "blue sneakers"
+    timeout: 5000
+- tapOn: "blue sneakers"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ".*Match:.*"
+    timeout: 5000
+- assertVisible: "Blue Pegasus order"
+- takeScreenshot: "maestro-artifacts/buttons/17_deck_semantic_results"
+
+- tapOn:
+    id: "btn_vault_demo:sneakers"
+- extendedWaitUntil:
+    visible: "Moved to Private Vault"
+    timeout: 5000
+- takeScreenshot: "maestro-artifacts/buttons/18_deck_moved_to_vault"
+
+- tapOn:
+    id: "btn_clear_search"
+- tapOn:
+    id: "chip_semantic_search"
+
+# 4. Pro Tools: Receipts CSV & Markdown Export + Copy + Smart Purge + Vault + Clear Archive
+- tapOn:
+    id: "nav_tools"
+- extendedWaitUntil:
+    visible: "Receipts & expenses"
+    timeout: 5000
+- tapOn:
+    id: "btn_export_primary"
+- extendedWaitUntil:
+    visible: ".*CSV preview.*"
+    timeout: 5000
+- takeScreenshot: "maestro-artifacts/buttons/19_tools_receipts_csv"
+
+- tapOn:
+    id: "btn_copy_export"
+- extendedWaitUntil:
+    visible: "Copied CSV"
+    timeout: 5000
+
+- tapOn:
+    id: "btn_export_alt"
+- extendedWaitUntil:
+    visible: ".*Markdown preview.*"
+    timeout: 5000
+- takeScreenshot: "maestro-artifacts/buttons/20_tools_receipts_md"
+
+- scrollUntilVisible:
+    element:
+      id: "chip_purge_days_7"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "chip_purge_days_7"
+- extendedWaitUntil:
+    visible: ".*ready to archive.*"
+    timeout: 5000
+- takeScreenshot: "maestro-artifacts/buttons/21_tools_purge_preview"
+
+- scrollUntilVisible:
+    element:
+      id: "btn_run_purge"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "btn_run_purge"
+- extendedWaitUntil:
+    visible: ".*Archived.*"
+    timeout: 5000
+- takeScreenshot: "maestro-artifacts/buttons/22_tools_purge_executed"
+
+- scrollUntilVisible:
+    element:
+      id: "btn_unlock_vault"
+    direction: DOWN
+    centerElement: true
+- assertVisible: "1 locked card\\(s\\)"
+- tapOn:
+    id: "btn_unlock_vault"
+- extendedWaitUntil:
+    visible: ".*Set a screen lock or biometric.*"
+    timeout: 5000
+- takeScreenshot: "maestro-artifacts/buttons/23_tools_vault_lock_notice"
+
+- scrollUntilVisible:
+    element:
+      id: "btn_clear_archive"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "btn_clear_archive"
+- extendedWaitUntil:
+    visible: "Nothing archived."
+    timeout: 5000
+- takeScreenshot: "maestro-artifacts/buttons/24_tools_archive_cleared"

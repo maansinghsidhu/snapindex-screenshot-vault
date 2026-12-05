@@ -432,4 +432,9 @@
     <string name="entity_action_no_app">No app can handle this action</string>
     <string name="vault_prompt_title">Unlock Private Vault</string>
     <string name="vault_prompt_subtitle">Screenshots in the vault stay hidden until you authenticate</string>
+    <string name="msg_pin_error">Unable to update pin state</string>
+    <string name="msg_archive_error">Unable to archive screenshot</string>
+    <string name="msg_delete_error">Unable to delete entry</string>
+    <string name="msg_clear_archive_error">Unable to clear archive</string>
+    <string name="msg_purge_error">Unable to run smart purge</string>
 </resources>
