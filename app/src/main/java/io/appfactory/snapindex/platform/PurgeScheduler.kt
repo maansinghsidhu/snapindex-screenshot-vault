@@ -45,11 +45,14 @@ class PurgeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val container = (applicationContext as? SnapIndexApp)?.container ?: return Result.failure()
         return try {
             container.entitlements.refreshEntitlements()
-            if (container.entitlements.tier.value != AppTier.PRO) return Result.success()
-            val rule = container.settings.purgeRule.first()
-            container.repository.runPurge(rule)
-            container.refreshWidget()
-            Result.success()
+            if (container.entitlements.tier.value != AppTier.PRO) {
+                Result.success()
+            } else {
+                val rule = container.settings.purgeRule.first()
+                container.repository.runPurge(rule)
+                container.refreshWidget()
+                Result.success()
+            }
         } catch (ce: CancellationException) {
             throw ce
         } catch (_: IOException) {

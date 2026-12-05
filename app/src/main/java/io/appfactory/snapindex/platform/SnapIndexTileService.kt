@@ -37,12 +37,17 @@ class SnapIndexTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (indexing) return
-        val container = (applicationContext as? SnapIndexApp)?.container ?: return
-        if (!container.source.hasPermission()) {
-            openApp()
-            return
+        val container = (applicationContext as? SnapIndexApp)?.container
+        if (!indexing && container != null) {
+            if (!container.source.hasPermission()) {
+                openApp()
+            } else {
+                startTileIndex(container)
+            }
         }
+    }
+
+    private fun startTileIndex(container: io.appfactory.snapindex.AppContainer) {
         indexing = true
         runCatching {
             qsTile?.apply {

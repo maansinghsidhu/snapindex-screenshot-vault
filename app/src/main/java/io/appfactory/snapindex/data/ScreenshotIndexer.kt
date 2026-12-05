@@ -83,46 +83,63 @@ class ScreenshotIndexer(
     private suspend fun indexRef(ref: ScreenshotRef, persistShared: Boolean): String? {
         val bitmap = source.load(ref.uri, MAX_DIM) ?: return null
         return try {
-            if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return null
-            val pixels = IntArray(GRID * GRID)
-            val sampledOk =
-                runCatching {
-                    val small = Bitmap.createScaledBitmap(bitmap, GRID, GRID, true)
-                    try {
-                        small.getPixels(pixels, 0, GRID, 0, 0, GRID, GRID)
-                    } finally {
-                        if (small != bitmap) small.recycle()
+            val pixels = sampleGridPixels(bitmap)
+            if (pixels == null) {
+                null
+            } else {
+                val resolvedKey =
+                    if (persistShared) {
+                        "share:${fingerprintPixels(bitmap.width, bitmap.height, pixels)}"
+                    } else {
+                        ref.key
                     }
-                    true
-                }.getOrDefault(false)
-            if (!sampledOk) return null
-
-            val resolvedKey =
-                if (persistShared) {
-                    "share:${fingerprintPixels(bitmap.width, bitmap.height, pixels)}"
+                if (persistShared && repository.byKey(resolvedKey) != null) {
+                    resolvedKey
                 } else {
-                    ref.key
+                    persistIndexedRef(ref, bitmap, pixels, resolvedKey, persistShared)
                 }
-            if (persistShared && repository.byKey(resolvedKey) != null) {
-                return resolvedKey
             }
-
-            val ocrText = runCatching { ocr.recognize(bitmap).text }.getOrDefault("")
-            val qrTexts = runCatching { qr.decode(bitmap) }.getOrDefault(emptyList())
-            val text = (listOf(ocrText) + qrTexts).filter { it.isNotBlank() }.joinToString("\n")
-            val tags = VisualConcepts.fromPixels(pixels) + if (qrTexts.isNotEmpty()) listOf("qr code") else emptyList()
-            val storedUri =
-                if (persistShared) {
-                    source.persistSharedCopy(resolvedKey, bitmap) ?: ref.uri
-                } else {
-                    ref.uri
-                }
-            val safeName = ref.name.ifBlank { "Shared image" }
-            val draft = ScreenshotDraft(resolvedKey, storedUri.toString(), safeName, ref.takenAt, text, tags)
-            if (repository.add(repository.buildEntity(draft))) resolvedKey else null
         } finally {
             bitmap.recycle()
         }
+    }
+
+    private fun sampleGridPixels(bitmap: Bitmap): IntArray? {
+        if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return null
+        val pixels = IntArray(GRID * GRID)
+        val ok =
+            runCatching {
+                val small = Bitmap.createScaledBitmap(bitmap, GRID, GRID, true)
+                try {
+                    small.getPixels(pixels, 0, GRID, 0, 0, GRID, GRID)
+                } finally {
+                    if (small != bitmap) small.recycle()
+                }
+                true
+            }.getOrDefault(false)
+        return if (ok) pixels else null
+    }
+
+    private suspend fun persistIndexedRef(
+        ref: ScreenshotRef,
+        bitmap: Bitmap,
+        pixels: IntArray,
+        resolvedKey: String,
+        persistShared: Boolean,
+    ): String? {
+        val ocrText = runCatching { ocr.recognize(bitmap).text }.getOrDefault("")
+        val qrTexts = runCatching { qr.decode(bitmap) }.getOrDefault(emptyList())
+        val text = (listOf(ocrText) + qrTexts).filter { it.isNotBlank() }.joinToString("\n")
+        val tags = VisualConcepts.fromPixels(pixels) + if (qrTexts.isNotEmpty()) listOf("qr code") else emptyList()
+        val storedUri =
+            if (persistShared) {
+                source.persistSharedCopy(resolvedKey, bitmap) ?: ref.uri
+            } else {
+                ref.uri
+            }
+        val safeName = ref.name.ifBlank { "Shared image" }
+        val draft = ScreenshotDraft(resolvedKey, storedUri.toString(), safeName, ref.takenAt, text, tags)
+        return if (repository.add(repository.buildEntity(draft))) resolvedKey else null
     }
 
     private fun fingerprintPixels(width: Int, height: Int, pixels: IntArray): String {
