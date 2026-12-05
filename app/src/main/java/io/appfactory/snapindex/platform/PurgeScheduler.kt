@@ -9,7 +9,9 @@ import androidx.work.WorkerParameters
 import io.appfactory.snapindex.SnapIndexApp
 import io.appfactory.snapindex.data.runPurge
 import io.appfactory.snapindex.domain.PurgeRule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 interface PurgeScheduler {
@@ -38,14 +40,23 @@ class NoOpPurgeScheduler : PurgeScheduler {
 
 /** Daily WorkManager job: auto-archives / cleans transient 2FA, tracking and parking screenshots (Pro). */
 class PurgeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    @Suppress("TooGenericExceptionCaught")
     override suspend fun doWork(): Result {
-        val container = (applicationContext as SnapIndexApp).container
-        container.entitlements.refreshEntitlements()
-        if (container.entitlements.tier.value != AppTier.PRO) return Result.success()
-        val rule = container.settings.purgeRule.first()
-        container.repository.runPurge(rule)
-        container.refreshWidget()
-        return Result.success()
+        val container = (applicationContext as? SnapIndexApp)?.container ?: return Result.failure()
+        return try {
+            container.entitlements.refreshEntitlements()
+            if (container.entitlements.tier.value != AppTier.PRO) return Result.success()
+            val rule = container.settings.purgeRule.first()
+            container.repository.runPurge(rule)
+            container.refreshWidget()
+            Result.success()
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (_: IOException) {
+            Result.retry()
+        } catch (_: Exception) {
+            Result.failure()
+        }
     }
 
     companion object {

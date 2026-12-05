@@ -27,6 +27,9 @@ class SnapIndexTileService : TileService() {
     @Volatile
     private var indexing = false
 
+    @Volatile
+    private var destroyed = false
+
     override fun onStartListening() {
         super.onStartListening()
         resetTile(getString(R.string.tile_status_offline))
@@ -35,16 +38,18 @@ class SnapIndexTileService : TileService() {
     override fun onClick() {
         super.onClick()
         if (indexing) return
-        val container = (applicationContext as SnapIndexApp).container
+        val container = (applicationContext as? SnapIndexApp)?.container ?: return
         if (!container.source.hasPermission()) {
             openApp()
             return
         }
         indexing = true
-        qsTile?.apply {
-            state = Tile.STATE_ACTIVE
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) subtitle = getString(R.string.tile_status_indexing)
-            updateTile()
+        runCatching {
+            qsTile?.apply {
+                state = Tile.STATE_ACTIVE
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) subtitle = getString(R.string.tile_status_indexing)
+                updateTile()
+            }
         }
         scope.launch {
             var status = getString(R.string.tile_status_no_screenshots)
@@ -61,19 +66,22 @@ class SnapIndexTileService : TileService() {
                 status = getString(R.string.tile_status_failed)
             } finally {
                 indexing = false
-                resetTile(status)
+                if (!destroyed) resetTile(status)
             }
         }
     }
 
     private fun resetTile(statusText: String) {
-        qsTile?.apply {
-            state = Tile.STATE_INACTIVE
-            label = getString(R.string.tile_label)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                subtitle = statusText
+        if (destroyed) return
+        runCatching {
+            qsTile?.apply {
+                state = Tile.STATE_INACTIVE
+                label = getString(R.string.tile_label)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    subtitle = statusText
+                }
+                updateTile()
             }
-            updateTile()
         }
     }
 
@@ -91,6 +99,7 @@ class SnapIndexTileService : TileService() {
     }
 
     override fun onDestroy() {
+        destroyed = true
         scope.cancel()
         super.onDestroy()
     }

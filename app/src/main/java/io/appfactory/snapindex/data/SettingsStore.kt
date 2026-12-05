@@ -1,8 +1,10 @@
 package io.appfactory.snapindex.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.appfactory.snapindex.domain.ExportFormat
@@ -10,7 +12,9 @@ import io.appfactory.snapindex.domain.PurgeRule
 import io.appfactory.snapindex.domain.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 interface SettingsStore {
     val purgeRule: Flow<PurgeRule>
@@ -43,36 +47,49 @@ class DataStoreSettingsStore(private val context: Context) : SettingsStore {
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
     private val exportFormatKey = stringPreferencesKey("default_export_format")
 
-    override val purgeRule: Flow<PurgeRule> = context.snapSettings.data.map { PurgeRule.fromName(it[purgeKey]) }
-    override val demoDeckEnabled: Flow<Boolean> = context.snapSettings.data.map { it[demoKey] ?: true }
-    override val themeMode: Flow<ThemeMode> = context.snapSettings.data.map { ThemeMode.fromName(it[themeKey]) }
-    override val paperTint: Flow<Boolean> = context.snapSettings.data.map { it[paperTintKey] ?: false }
-    override val hapticsEnabled: Flow<Boolean> = context.snapSettings.data.map { it[hapticsKey] ?: true }
+    private val safePrefs: Flow<Preferences> =
+        context.snapSettings.data.catch { err ->
+            if (err is IOException) emit(emptyPreferences()) else throw err
+        }
+
+    override val purgeRule: Flow<PurgeRule> = safePrefs.map { PurgeRule.fromName(it[purgeKey]) }
+    override val demoDeckEnabled: Flow<Boolean> = safePrefs.map { it[demoKey] ?: true }
+    override val themeMode: Flow<ThemeMode> = safePrefs.map { ThemeMode.fromName(it[themeKey]) }
+    override val paperTint: Flow<Boolean> = safePrefs.map { it[paperTintKey] ?: false }
+    override val hapticsEnabled: Flow<Boolean> = safePrefs.map { it[hapticsKey] ?: true }
     override val defaultExportFormat: Flow<ExportFormat> =
-        context.snapSettings.data.map { ExportFormat.fromName(it[exportFormatKey]) }
+        safePrefs.map { ExportFormat.fromName(it[exportFormatKey]) }
 
     override suspend fun setPurgeRule(rule: PurgeRule) {
-        context.snapSettings.edit { it[purgeKey] = rule.name }
+        safeEdit { it[purgeKey] = rule.name }
     }
 
     override suspend fun setDemoDeckEnabled(enabled: Boolean) {
-        context.snapSettings.edit { it[demoKey] = enabled }
+        safeEdit { it[demoKey] = enabled }
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {
-        context.snapSettings.edit { it[themeKey] = mode.name }
+        safeEdit { it[themeKey] = mode.name }
     }
 
     override suspend fun setPaperTint(enabled: Boolean) {
-        context.snapSettings.edit { it[paperTintKey] = enabled }
+        safeEdit { it[paperTintKey] = enabled }
     }
 
     override suspend fun setHapticsEnabled(enabled: Boolean) {
-        context.snapSettings.edit { it[hapticsKey] = enabled }
+        safeEdit { it[hapticsKey] = enabled }
     }
 
     override suspend fun setDefaultExportFormat(format: ExportFormat) {
-        context.snapSettings.edit { it[exportFormatKey] = format.name }
+        safeEdit { it[exportFormatKey] = format.name }
+    }
+
+    private suspend fun safeEdit(transform: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        try {
+            context.snapSettings.edit(transform)
+        } catch (_: IOException) {
+            // Keep UI alive if storage is temporarily unavailable
+        }
     }
 }
 

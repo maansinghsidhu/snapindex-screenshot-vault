@@ -2,17 +2,21 @@ package io.appfactory.snapindex.platform
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.appfactory.snapindex.BuildConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 private val Context.entitlementDataStore by preferencesDataStore(name = "entitlements")
 
@@ -33,18 +37,33 @@ class LocalPreviewEntitlementRepository(
     override val isBillingLive: Boolean = BuildConfig.BILLING_ENABLED
 
     init {
-        scope.launch { refreshEntitlements() }
+        scope.launch {
+            try {
+                refreshEntitlements()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+                // Default FREE remains safe if initial DataStore read fails
+            }
+        }
     }
 
     override suspend fun setPreviewTier(tier: AppTier) {
-        context.entitlementDataStore.edit { prefs ->
-            prefs[tierKey] = tier.name
+        try {
+            context.entitlementDataStore.edit { prefs ->
+                prefs[tierKey] = tier.name
+            }
+        } catch (_: IOException) {
+            // Apply in-memory even if DataStore write hits transient IO error
         }
         applyTier(tier)
     }
 
     override suspend fun refreshEntitlements() {
-        val saved = context.entitlementDataStore.data.first()[tierKey]
+        val saved =
+            context.entitlementDataStore.data
+                .catch { err -> if (err is IOException) emit(emptyPreferences()) else throw err }
+                .first()[tierKey]
         val parsed = runCatching { AppTier.valueOf(saved ?: AppTier.FREE.name) }.getOrDefault(AppTier.FREE)
         applyTier(parsed)
     }

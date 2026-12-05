@@ -71,7 +71,8 @@ class MediaStoreScreenshotSource(private val context: Context) : ScreenshotSourc
                     while (c.moveToNext() && out.size < limit) {
                         val id = c.getLong(idCol)
                         val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
-                        out += ScreenshotRef("ms:$id", uri, c.getString(nameCol).orEmpty(), c.getLong(dateCol) * MS)
+                        val rawName = c.getString(nameCol).orEmpty().ifBlank { "Screenshot" }
+                        out += ScreenshotRef("ms:$id", uri, rawName, c.getLong(dateCol) * MS)
                     }
                 }
         }
@@ -121,7 +122,10 @@ class MediaStoreScreenshotSource(private val context: Context) : ScreenshotSourc
         var name = "Shared image"
         runCatching {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) name = c.getString(0) ?: name
+                if (c.moveToFirst()) {
+                    val queried = c.getString(0)?.trim()
+                    if (!queried.isNullOrEmpty()) name = queried
+                }
             }
         }
         ScreenshotRef("share:${sha256Short(uri.toString())}", uri, name, System.currentTimeMillis())

@@ -535,4 +535,24 @@ class SnapIndexViewModelTest {
         assertEquals(CloudSyncStatus.IDLE, deletedState.cloudSync.status)
         assertTrue(cloudSync.resetCount > 0)
     }
+
+    @Test
+    fun setVaulted_clearsArchivedFlag_andSetQueryBoundsSavedState() = runTest {
+        viewModel.setTier(AppTier.PRO)
+        viewModel.state.first { it.isPro }
+
+        val targetKey = "demo:sushi"
+        viewModel.archive(targetKey)
+        viewModel.state.first { s -> s.archived.any { it.key == targetKey } }
+
+        viewModel.moveToVault(targetKey, true)
+        val vaultedCard = viewModel.state.first { s -> s.vaulted.any { it.key == targetKey } }.vaulted.first {
+            it.key == targetKey
+        }
+        assertFalse(vaultedCard.archived)
+        assertTrue(vaultedCard.vaulted)
+
+        viewModel.setQuery("x".repeat(400))
+        assertEquals(400, viewModel.state.value.query.length)
+    }
 }

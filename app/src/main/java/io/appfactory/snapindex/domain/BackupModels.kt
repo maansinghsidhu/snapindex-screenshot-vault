@@ -40,6 +40,7 @@ object SnapBackupCodec {
     private const val MAX_CARDS_IN_BACKUP = 1_500
     private const val MAX_FIRESTORE_BYTES = 480_000
     private const val MAX_JSON_INPUT_CHARS = 2_000_000
+    private const val MAX_CLOUD_CARD_OCR_CHARS = 8_000
 
     private val json =
         Json {
@@ -66,10 +67,19 @@ object SnapBackupCodec {
         maxBytes: Int = MAX_FIRESTORE_BYTES,
         source: String = "SnapIndex Cloud",
     ): String {
-        val prioritized = prioritizeCards(cards).take(MAX_CARDS_IN_BACKUP)
-        var count = prioritized.size
+        val sanitized =
+            prioritizeCards(cards)
+                .take(MAX_CARDS_IN_BACKUP)
+                .map { card ->
+                    if (card.ocrText.length > MAX_CLOUD_CARD_OCR_CHARS) {
+                        card.copy(ocrText = card.ocrText.take(MAX_CLOUD_CARD_OCR_CHARS))
+                    } else {
+                        card
+                    }
+                }
+        var count = sanitized.size
         while (count >= 0) {
-            val candidate = encode(prioritized.take(count), exportedAtMs, source)
+            val candidate = encode(sanitized.take(count), exportedAtMs, source)
             if (candidate.toByteArray(StandardCharsets.UTF_8).size <= maxBytes || count == 0) {
                 return candidate
             }

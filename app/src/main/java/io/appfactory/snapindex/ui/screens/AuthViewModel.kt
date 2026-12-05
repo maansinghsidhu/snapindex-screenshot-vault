@@ -119,12 +119,12 @@ class AuthViewModel(
     }
 
     fun updateDisplayName(value: String) {
-        savedState[KEY_NAME] = value
+        savedState[KEY_NAME] = value.take(120)
         _uiState.update { it.copy(displayName = value, errorMessage = null, errorMessageRes = null) }
     }
 
     fun updateEmail(value: String) {
-        savedState[KEY_EMAIL] = value
+        savedState[KEY_EMAIL] = value.take(256)
         _uiState.update {
             it.copy(
                 email = value,

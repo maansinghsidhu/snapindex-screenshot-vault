@@ -169,9 +169,11 @@ class SnapIndexViewModel(
 
     init {
         viewModelScope.launch {
-            if (container.settings.demoDeckEnabled.first()) repo.seedDemoDeck()
-            savedState.get<String>(KEY_SELECTED_KEY)?.let { openCardByKey(it) }
-            refreshPermissionAndIndex()
+            runCatching {
+                if (container.settings.demoDeckEnabled.first()) repo.seedDemoDeck()
+                savedState.get<String>(KEY_SELECTED_KEY)?.let { openCardByKey(it, switchToDeck = false) }
+                refreshPermissionAndIndex()
+            }
         }
         collect(repo.observeActive()) { s, v -> s.copy(allActive = v) }
         collect(repo.observeArchived()) { s, v -> s.copy(archived = v) }
@@ -216,9 +218,9 @@ class SnapIndexViewModel(
     private fun observePurgePreview() {
         viewModelScope.launch {
             _state
-                .map { s -> Triple(s.purgeRule, s.allActive.size, s.archived.size) }
+                .map { s -> Triple(s.purgeRule, s.allActive, s.archived) }
                 .distinctUntilChanged()
-                .mapLatest { (rule, _, _) -> repo.previewPurgeCounts(rule) }
+                .mapLatest { (rule, _, _) -> runCatching { repo.previewPurgeCounts(rule) }.getOrDefault(0 to 0) }
                 .collect { counts -> _state.update { it.copy(purgePreviewCounts = counts) } }
         }
     }
@@ -281,7 +283,8 @@ class SnapIndexViewModel(
     }
 
     fun setQuery(q: String) {
-        savedState[KEY_QUERY] = q
+        val bounded = q.take(MAX_SAVED_QUERY_LEN)
+        savedState[KEY_QUERY] = bounded
         _state.update { it.copy(query = q) }
     }
 
@@ -316,13 +319,18 @@ class SnapIndexViewModel(
         _state.update { it.copy(selectedCard = entity) }
     }
 
-    fun openCardByKey(key: String) {
+    fun openCardByKey(key: String, switchToDeck: Boolean = true) {
         viewModelScope.launch {
-            val card = repo.byKey(key) ?: return@launch
+            val card = runCatching { repo.byKey(key) }.getOrNull() ?: return@launch
             if (card.vaulted && !_state.value.vaultUnlocked) return@launch
-            savedState[KEY_TAB] = Tab.DECK.name
+            if (switchToDeck) savedState[KEY_TAB] = Tab.DECK.name
             savedState[KEY_SELECTED_KEY] = card.key
-            _state.update { it.copy(tab = Tab.DECK, selectedCard = card) }
+            _state.update {
+                it.copy(
+                    tab = if (switchToDeck) Tab.DECK else it.tab,
+                    selectedCard = card,
+                )
+            }
         }
     }
 
@@ -357,52 +365,73 @@ class SnapIndexViewModel(
 
     fun pin(key: String, pinned: Boolean) {
         viewModelScope.launch {
-            if (pinned) repo.pinExclusive(key) else repo.unpin(key)
-            container.refreshWidget()
-            val refreshed = if (_state.value.selectedCard?.key == key) repo.byKey(key) else _state.value.selectedCard
-            val msg =
-                if (pinned) {
-                    SnackMessage("Pinned to home-screen widget", textRes = R.string.msg_pinned_widget)
-                } else {
-                    SnackMessage("Unpinned", textRes = R.string.msg_unpinned)
-                }
-            _state.update { it.copy(selectedCard = refreshed, message = msg) }
+            runCatching {
+                if (pinned) repo.pinExclusive(key) else repo.unpin(key)
+                container.refreshWidget()
+                val refreshed =
+                    if (_state.value.selectedCard?.key == key) repo.byKey(key) else _state.value.selectedCard
+                val msg =
+                    if (pinned) {
+                        SnackMessage("Pinned to home-screen widget", textRes = R.string.msg_pinned_widget)
+                    } else {
+                        SnackMessage("Unpinned", textRes = R.string.msg_unpinned)
+                    }
+                _state.update { it.copy(selectedCard = refreshed, message = msg) }
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                showMessage(err.message ?: "Unable to update pin state")
+            }
         }
     }
 
     fun archive(key: String) {
         viewModelScope.launch {
-            repo.archive(key)
-            container.refreshWidget()
-            if (_state.value.selectedCard?.key == key) savedState[KEY_SELECTED_KEY] = null
-            _state.update { s ->
-                s.copy(
-                    selectedCard = if (s.selectedCard?.key == key) null else s.selectedCard,
-                    message = SnackMessage("Filed to archive", undoKey = key, textRes = R.string.msg_filed_archive),
-                )
+            runCatching {
+                repo.archive(key)
+                container.refreshWidget()
+                if (_state.value.selectedCard?.key == key) savedState[KEY_SELECTED_KEY] = null
+                _state.update { s ->
+                    s.copy(
+                        selectedCard = if (s.selectedCard?.key == key) null else s.selectedCard,
+                        message = SnackMessage("Filed to archive", undoKey = key, textRes = R.string.msg_filed_archive),
+                    )
+                }
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                showMessage(err.message ?: "Unable to archive screenshot")
             }
         }
     }
 
     fun restore(key: String) {
-        viewModelScope.launch { repo.restore(key) }
+        viewModelScope.launch { runCatching { repo.restore(key) } }
     }
 
     fun deleteEntry(key: String) {
         viewModelScope.launch {
-            repo.delete(key)
-            container.refreshWidget()
-            if (_state.value.selectedCard?.key == key) savedState[KEY_SELECTED_KEY] = null
-            _state.update { s ->
-                s.copy(selectedCard = if (s.selectedCard?.key == key) null else s.selectedCard)
+            runCatching {
+                repo.delete(key)
+                container.refreshWidget()
+                if (_state.value.selectedCard?.key == key) savedState[KEY_SELECTED_KEY] = null
+                _state.update { s ->
+                    s.copy(selectedCard = if (s.selectedCard?.key == key) null else s.selectedCard)
+                }
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                showMessage(err.message ?: "Unable to delete entry")
             }
         }
     }
 
     fun clearArchived() {
         viewModelScope.launch {
-            repo.clearArchived()
-            showResMessage(R.string.msg_cleared_archive, "Cleared archived entries")
+            runCatching {
+                repo.clearArchived()
+                showResMessage(R.string.msg_cleared_archive, "Cleared archived entries")
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                showMessage(err.message ?: "Unable to clear archive")
+            }
         }
     }
 
@@ -614,18 +643,25 @@ class SnapIndexViewModel(
     fun setPurgeRule(rule: PurgeRule) {
         if (!_state.value.isPro) return
         viewModelScope.launch {
-            container.settings.setPurgeRule(rule)
-            container.purgeScheduler.apply(rule)
+            runCatching {
+                container.settings.setPurgeRule(rule)
+                container.purgeScheduler.apply(rule)
+            }
         }
     }
 
     fun runPurgeNow() {
         if (!_state.value.isPro) return
         viewModelScope.launch {
-            val report = repo.runPurge(_state.value.purgeRule)
-            container.refreshWidget()
-            val msg = "Archived ${report.archived} · cleaned ${report.deletedEntries} index entries"
-            showResMessage(R.string.msg_purge_report_format, msg, report.archived, report.deletedEntries)
+            runCatching {
+                val report = repo.runPurge(_state.value.purgeRule)
+                container.refreshWidget()
+                val msg = "Archived ${report.archived} · cleaned ${report.deletedEntries} index entries"
+                showResMessage(R.string.msg_purge_report_format, msg, report.archived, report.deletedEntries)
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+                showMessage(err.message ?: "Unable to run smart purge")
+            }
         }
     }
 
@@ -751,6 +787,7 @@ class SnapIndexViewModel(
         const val KEY_REAUTH_EMAIL = "snap.reauth_email"
         const val KEY_REAUTH_PROVIDER = "snap.reauth_provider"
         const val MAX_BACKUP_READ_BYTES = 2_000_000
+        const val MAX_SAVED_QUERY_LEN = 256
         const val BYTES_PER_KB = 1024L
     }
 }

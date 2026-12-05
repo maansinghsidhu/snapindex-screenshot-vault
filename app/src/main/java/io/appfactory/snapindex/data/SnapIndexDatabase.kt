@@ -93,7 +93,10 @@ interface ScreenshotDao {
     @Query("UPDATE screenshots SET pinned = :pinned WHERE key = :key")
     suspend fun setPinned(key: String, pinned: Boolean)
 
-    @Query("UPDATE screenshots SET vaulted = :vaulted, pinned = 0 WHERE key = :key")
+    @Query(
+        "UPDATE screenshots SET vaulted = :vaulted, pinned = 0, " +
+            "archived = CASE WHEN :vaulted THEN 0 ELSE archived END WHERE key = :key",
+    )
     suspend fun setVaulted(key: String, vaulted: Boolean)
 
     @Query("DELETE FROM screenshots WHERE key = :key")

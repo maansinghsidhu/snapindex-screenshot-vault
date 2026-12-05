@@ -89,12 +89,13 @@ class FossOcrEngine(private val context: Context) : OcrEngine {
         }
     }
 
-    private fun hasInk(bitmap: Bitmap): Boolean {
+    private fun hasInk(bitmap: Bitmap): Boolean = runCatching {
+        if (bitmap.isRecycled) return@runCatching false
         val w = minOf(bitmap.width, PROBE)
         val h = minOf(bitmap.height, PROBE)
-        if (w <= 0 || h <= 0) return false
+        if (w <= 0 || h <= 0) return@runCatching false
         val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
-        return try {
+        try {
             val px = IntArray(w * h)
             small.getPixels(px, 0, w, 0, 0, w, h)
             val first = px[0]
@@ -102,7 +103,7 @@ class FossOcrEngine(private val context: Context) : OcrEngine {
         } finally {
             if (small != bitmap) small.recycle()
         }
-    }
+    }.getOrDefault(false)
 
     private companion object {
         const val PROBE = 32

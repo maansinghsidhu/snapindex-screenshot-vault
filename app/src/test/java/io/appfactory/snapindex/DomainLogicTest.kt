@@ -283,4 +283,32 @@ class DomainLogicTest {
         assertFalse(PurgePolicy.isTransient(nonTransientOld.text, nonTransientOld.entities))
         assertEquals(PurgeAction.KEEP, PurgePolicy.decide(nonTransientOld, PurgeRule.DAYS_7, now))
     }
+
+    @Test
+    fun backupCodec_encodeBounded_truncatesOversizedOcrTextInsteadOfDroppingAllCards() {
+        val hugeOcr = "A".repeat(600_000)
+        val cards =
+            listOf(
+                SnapBackupCard(
+                    key = "c1",
+                    name = "Huge OCR",
+                    takenAt = 100L,
+                    indexedAt = 100L,
+                    ocrText = hugeOcr,
+                    bucket = ScreenshotBucket.NOTES.name,
+                ),
+                SnapBackupCard(
+                    key = "c2",
+                    name = "Normal",
+                    takenAt = 90L,
+                    indexedAt = 90L,
+                    ocrText = "Coffee $4.50",
+                    bucket = ScreenshotBucket.RECEIPTS.name,
+                ),
+            )
+        val encoded = SnapBackupCodec.encodeBounded(cards, exportedAtMs = 200L, maxBytes = 480_000)
+        val decoded = SnapBackupCodec.decode(encoded)
+        assertEquals(2, decoded.cards.size)
+        assertTrue(decoded.cards.first().ocrText.length <= 8_000)
+    }
 }

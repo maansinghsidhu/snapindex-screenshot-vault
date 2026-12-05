@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Wifi
@@ -504,8 +505,13 @@ private fun CardActionBar(
         }
         IconButton(onClick = onVault) {
             Icon(
-                Icons.Filled.Lock,
-                contentDescription = stringResource(R.string.cd_vault_card_format, entity.name),
+                if (entity.vaulted) Icons.Filled.LockOpen else Icons.Filled.Lock,
+                contentDescription =
+                if (entity.vaulted) {
+                    stringResource(R.string.tools_remove_from_vault)
+                } else {
+                    stringResource(R.string.cd_vault_card_format, entity.name)
+                },
                 tint = if (isPro) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
             )
         }

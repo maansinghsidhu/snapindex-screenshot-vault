@@ -96,7 +96,8 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onStop() {
-        if (!isChangingConfigurations) {
+        val vaultLock = (application as SnapIndexApp).container.vaultLock
+        if (!isChangingConfigurations && !vaultLock.isAuthenticating) {
             viewModel.lockVault()
         }
         super.onStop()

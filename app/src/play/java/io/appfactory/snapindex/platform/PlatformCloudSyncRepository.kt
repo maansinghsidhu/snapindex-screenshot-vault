@@ -95,7 +95,7 @@ class PlatformCloudSyncRepository(
             val restoredCount = mergeRemoteCardsIfPresent(remoteBackup.getString("payloadJson"))
             applyRemotePrefsIfNewer(remotePrefs.data)
 
-            val localCards = repository.allCardsSnapshot()
+            val localCards = repository.allCardsSnapshot().filterNot { it.vaulted }
             val nowMs = System.currentTimeMillis()
             val boundedJson =
                 SnapBackupCodec.encodeBounded(

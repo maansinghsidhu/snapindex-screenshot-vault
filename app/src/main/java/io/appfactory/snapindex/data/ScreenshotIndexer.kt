@@ -65,7 +65,7 @@ class ScreenshotIndexer(
     suspend fun indexUri(uri: Uri): String? = withContext(Dispatchers.Default) {
         indexMutex.withLock {
             val ref = source.describe(uri)
-            if (indexRef(ref, persistShared = true)) ref.key else null
+            indexRef(ref, persistShared = true)
         }
     }
 
@@ -73,36 +73,65 @@ class ScreenshotIndexer(
         indexMutex.withLock {
             if (!source.hasPermission()) return@withLock null
             val latest = source.list(1).firstOrNull() ?: return@withLock null
-            if (latest.key !in repository.indexedKeys()) indexRef(latest, persistShared = false)
+            if (latest.key !in repository.indexedKeys()) {
+                indexRef(latest, persistShared = false)
+            }
             latest.key
         }
     }
 
-    private suspend fun indexRef(ref: ScreenshotRef, persistShared: Boolean): Boolean {
-        val bitmap = source.load(ref.uri, MAX_DIM) ?: return false
+    private suspend fun indexRef(ref: ScreenshotRef, persistShared: Boolean): String? {
+        val bitmap = source.load(ref.uri, MAX_DIM) ?: return null
         return try {
+            if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return null
+            val pixels = IntArray(GRID * GRID)
+            val sampledOk =
+                runCatching {
+                    val small = Bitmap.createScaledBitmap(bitmap, GRID, GRID, true)
+                    try {
+                        small.getPixels(pixels, 0, GRID, 0, 0, GRID, GRID)
+                    } finally {
+                        if (small != bitmap) small.recycle()
+                    }
+                    true
+                }.getOrDefault(false)
+            if (!sampledOk) return null
+
+            val resolvedKey =
+                if (persistShared) {
+                    "share:${fingerprintPixels(bitmap.width, bitmap.height, pixels)}"
+                } else {
+                    ref.key
+                }
+            if (persistShared && repository.byKey(resolvedKey) != null) {
+                return resolvedKey
+            }
+
             val ocrText = runCatching { ocr.recognize(bitmap).text }.getOrDefault("")
             val qrTexts = runCatching { qr.decode(bitmap) }.getOrDefault(emptyList())
             val text = (listOf(ocrText) + qrTexts).filter { it.isNotBlank() }.joinToString("\n")
-            val pixels = IntArray(GRID * GRID)
-            val small = Bitmap.createScaledBitmap(bitmap, GRID, GRID, true)
-            try {
-                small.getPixels(pixels, 0, GRID, 0, 0, GRID, GRID)
-            } finally {
-                if (small != bitmap) small.recycle()
-            }
             val tags = VisualConcepts.fromPixels(pixels) + if (qrTexts.isNotEmpty()) listOf("qr code") else emptyList()
             val storedUri =
                 if (persistShared) {
-                    source.persistSharedCopy(ref.key, bitmap) ?: ref.uri
+                    source.persistSharedCopy(resolvedKey, bitmap) ?: ref.uri
                 } else {
                     ref.uri
                 }
-            val draft = ScreenshotDraft(ref.key, storedUri.toString(), ref.name, ref.takenAt, text, tags)
-            repository.add(repository.buildEntity(draft))
+            val safeName = ref.name.ifBlank { "Shared image" }
+            val draft = ScreenshotDraft(resolvedKey, storedUri.toString(), safeName, ref.takenAt, text, tags)
+            if (repository.add(repository.buildEntity(draft))) resolvedKey else null
         } finally {
             bitmap.recycle()
         }
+    }
+
+    private fun fingerprintPixels(width: Int, height: Int, pixels: IntArray): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        digest.update("${width}x$height:".toByteArray())
+        val buf = java.nio.ByteBuffer.allocate(pixels.size * 4)
+        pixels.forEach { buf.putInt(it) }
+        digest.update(buf.array())
+        return digest.digest().take(12).joinToString("") { "%02x".format(it) }
     }
 
     companion object {

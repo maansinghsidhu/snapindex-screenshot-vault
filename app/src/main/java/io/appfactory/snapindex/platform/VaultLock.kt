@@ -12,6 +12,8 @@ import java.lang.ref.WeakReference
 
 /** Biometric / device-credential gate for the Private Vault (Pro). */
 interface VaultLock {
+    val isAuthenticating: Boolean get() = false
+
     fun isAvailable(): Boolean
 
     fun authenticate(onResult: (Boolean) -> Unit)
@@ -19,14 +21,41 @@ interface VaultLock {
 
 class BiometricVaultLock(private val context: Context) : VaultLock {
     private var activityRef: WeakReference<FragmentActivity>? = null
+    private var prompt: BiometricPrompt? = null
+    private var pendingCallback: ((Boolean) -> Unit)? = null
+
+    @Volatile
+    override var isAuthenticating: Boolean = false
+        private set
 
     fun attachActivity(activity: FragmentActivity) {
         activityRef = WeakReference(activity)
+        prompt =
+            BiometricPrompt(
+                activity,
+                ContextCompat.getMainExecutor(context),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        isAuthenticating = false
+                        val cb = pendingCallback
+                        pendingCallback = null
+                        cb?.invoke(true)
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        isAuthenticating = false
+                        val cb = pendingCallback
+                        pendingCallback = null
+                        cb?.invoke(false)
+                    }
+                },
+            )
     }
 
     fun detachActivity(activity: FragmentActivity) {
         if (activityRef?.get() === activity) {
             activityRef = null
+            prompt = null
         }
     }
 
@@ -50,22 +79,11 @@ class BiometricVaultLock(private val context: Context) : VaultLock {
 
     override fun authenticate(onResult: (Boolean) -> Unit) {
         val host = activityRef?.get()
-        if (!host.isUsable() || !isAvailable()) {
+        val activePrompt = prompt
+        if (!host.isUsable() || activePrompt == null || !isAvailable()) {
             onResult(false)
             return
         }
-        val validHost = host!!
-        val prompt =
-            BiometricPrompt(
-                validHost,
-                ContextCompat.getMainExecutor(context),
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) =
-                        onResult(true)
-
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = onResult(false)
-                },
-            )
         val builder =
             BiometricPrompt.PromptInfo
                 .Builder()
@@ -78,9 +96,13 @@ class BiometricVaultLock(private val context: Context) : VaultLock {
             @Suppress("DEPRECATION")
             builder.setDeviceCredentialAllowed(true)
         }
+        pendingCallback = onResult
+        isAuthenticating = true
         runCatching {
-            prompt.authenticate(builder.build())
+            activePrompt.authenticate(builder.build())
         }.onFailure {
+            isAuthenticating = false
+            pendingCallback = null
             onResult(false)
         }
     }
