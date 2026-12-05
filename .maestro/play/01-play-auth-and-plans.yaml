@@ -31,7 +31,7 @@ appId: com.snapindex
     direction: DOWN
     centerElement: true
 - assertVisible: "Upgrade to SnapIndex Pro · $2.99"
-- takeScreenshot: "maestro-artifacts/buttons/35_play_sub_monthly"
+- takeScreenshot: "35_play_sub_monthly"
 
 - scrollUntilVisible:
     element:
@@ -51,13 +51,18 @@ appId: com.snapindex
 - extendedWaitUntil:
     visible: ".*Google Play checkout.*"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/36_play_sub_upgrade"
+- takeScreenshot: "36_play_sub_upgrade"
 
 - tapOn:
     id: "btn_restore_purchases"
 - extendedWaitUntil:
     visible: ".*Google Play purchases.*"
     timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: "btn_sub_back"
+    direction: UP
+    centerElement: true
 - tapOn:
     id: "btn_sub_back"
 
@@ -72,13 +77,13 @@ appId: com.snapindex
 - extendedWaitUntil:
     visible: "SnapIndex Account"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/37_play_auth_signin"
+- takeScreenshot: "37_play_auth_signin"
 
 - tapOn:
     id: "tab_auth_signup"
 - assertVisible:
     id: "input_auth_name"
-- takeScreenshot: "maestro-artifacts/buttons/38_play_auth_create"
+- takeScreenshot: "38_play_auth_create"
 
 - tapOn:
     id: "tab_auth_signin"
@@ -87,14 +92,14 @@ appId: com.snapindex
 - extendedWaitUntil:
     visible: "Signed in & synced your screenshot index."
     timeout: 8000
-- takeScreenshot: "maestro-artifacts/buttons/39_play_settings_signed_in"
+- takeScreenshot: "39_play_settings_signed_in"
 
 - tapOn:
     id: "btn_sync_now"
 - extendedWaitUntil:
     visible: ".*Synced.*"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/40_play_settings_synced"
+- takeScreenshot: "40_play_settings_synced"
 
 - tapOn:
     id: "btn_logout"

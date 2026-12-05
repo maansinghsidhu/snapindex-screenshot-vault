@@ -16,6 +16,11 @@ appId: io.appfactory.snapindex
     timeout: 10000
 
 # 1. Archive a card & verify Free Tools + Archive Restore
+- scrollUntilVisible:
+    element:
+      id: "btn_archive_demo:sushi"
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: "btn_archive_demo:sushi"
 - extendedWaitUntil:
@@ -26,7 +31,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "Receipts & expenses"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/14_tools_free_locked"
+- takeScreenshot: "14_tools_free_locked"
 
 - tapOn:
     id: "btn_pro_lock_receipts"
@@ -46,7 +51,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "Nothing archived."
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/15_tools_archive_restored"
+- takeScreenshot: "15_tools_archive_restored"
 
 # 2. Enable Pro Preview in Settings
 - tapOn:
@@ -68,7 +73,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "PRO"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/16_settings_pro_enabled"
+- takeScreenshot: "16_settings_pro_enabled"
 
 # 3. Pro Semantic Search + Suggestion Chips + Vault on Deck
 - tapOn:
@@ -87,14 +92,19 @@ appId: io.appfactory.snapindex
     visible: ".*Match:.*"
     timeout: 5000
 - assertVisible: "Blue Pegasus order"
-- takeScreenshot: "maestro-artifacts/buttons/17_deck_semantic_results"
+- takeScreenshot: "17_deck_semantic_results"
 
+- scrollUntilVisible:
+    element:
+      id: "btn_vault_demo:sneakers"
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: "btn_vault_demo:sneakers"
 - extendedWaitUntil:
     visible: "Moved to Private Vault"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/18_deck_moved_to_vault"
+- takeScreenshot: "18_deck_moved_to_vault"
 
 - tapOn:
     id: "btn_clear_search"
@@ -112,7 +122,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: ".*CSV preview.*"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/19_tools_receipts_csv"
+- takeScreenshot: "19_tools_receipts_csv"
 
 - tapOn:
     id: "btn_copy_export"
@@ -125,7 +135,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: ".*Markdown preview.*"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/20_tools_receipts_md"
+- takeScreenshot: "20_tools_receipts_md"
 
 - scrollUntilVisible:
     element:
@@ -137,7 +147,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: ".*ready to archive.*"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/21_tools_purge_preview"
+- takeScreenshot: "21_tools_purge_preview"
 
 - scrollUntilVisible:
     element:
@@ -149,7 +159,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: ".*Archived.*"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/22_tools_purge_executed"
+- takeScreenshot: "22_tools_purge_executed"
 
 - scrollUntilVisible:
     element:
@@ -162,7 +172,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: ".*Set a screen lock or biometric.*"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/23_tools_vault_lock_notice"
+- takeScreenshot: "23_tools_vault_lock_notice"
 
 - scrollUntilVisible:
     element:
@@ -174,4 +184,4 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "Nothing archived."
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/24_tools_archive_cleared"
+- takeScreenshot: "24_tools_archive_cleared"

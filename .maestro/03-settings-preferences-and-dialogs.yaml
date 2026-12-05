@@ -16,7 +16,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "Offline Privacy & Local Backup"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/25_settings_top"
+- takeScreenshot: "25_settings_top"
 
 # 1. Preferences: Theme, Paper Tint, Haptics, Default Export Format
 - scrollUntilVisible:
@@ -26,10 +26,10 @@ appId: io.appfactory.snapindex
     centerElement: true
 - tapOn:
     id: "chip_theme_dark"
-- takeScreenshot: "maestro-artifacts/buttons/26_settings_dark_theme"
+- takeScreenshot: "26_settings_dark_theme"
 - tapOn:
     id: "chip_theme_light"
-- takeScreenshot: "maestro-artifacts/buttons/27_settings_light_theme"
+- takeScreenshot: "27_settings_light_theme"
 
 - scrollUntilVisible:
     element:
@@ -59,7 +59,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "Choose Language"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/28_settings_language_dialog"
+- takeScreenshot: "28_settings_language_dialog"
 - tapOn:
     id: "btn_lang_cancel"
 
@@ -76,7 +76,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "Your index deck is clear"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/29_deck_empty_state"
+- takeScreenshot: "29_deck_empty_state"
 - tapOn:
     id: "btn_empty_action"
 - extendedWaitUntil:
@@ -96,7 +96,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "Clear thumbnail cache?"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/30_settings_clear_cache_dialog"
+- takeScreenshot: "30_settings_clear_cache_dialog"
 - tapOn:
     id: "btn_dialog_confirm"
 - extendedWaitUntil:
@@ -113,7 +113,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "On-Device Screenshot Processing"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/31_settings_privacy_policy"
+- takeScreenshot: "31_settings_privacy_policy"
 - tapOn:
     id: "btn_sheet_done"
 
@@ -127,7 +127,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "License & Ownership"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/32_settings_terms_service"
+- takeScreenshot: "32_settings_terms_service"
 - tapOn:
     id: "btn_sheet_done"
 
@@ -141,7 +141,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "SnapIndex Core (Apache-2.0)"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/33_settings_licenses"
+- takeScreenshot: "33_settings_licenses"
 - tapOn:
     id: "btn_sheet_done"
 
@@ -153,4 +153,4 @@ appId: io.appfactory.snapindex
 - tapOn:
     id: "btn_send_feedback"
 - waitForAnimationToEnd
-- takeScreenshot: "maestro-artifacts/buttons/34_settings_feedback"
+- takeScreenshot: "34_settings_feedback"

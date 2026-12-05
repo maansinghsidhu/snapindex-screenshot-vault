@@ -334,7 +334,18 @@ private fun Masthead(state: SnapUiState, onBadge: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
+                val appTitle = stringResource(R.string.app_name)
+                Text(
+                    appTitle,
+                    style =
+                    if (appTitle.length > 9) {
+                        MaterialTheme.typography.headlineMedium
+                    } else {
+                        MaterialTheme.typography.headlineLarge
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 val summary =
                     if (state.pinnedCount > 0) {
                         stringResource(

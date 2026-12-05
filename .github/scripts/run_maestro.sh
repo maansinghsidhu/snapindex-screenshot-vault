@@ -52,12 +52,13 @@ if [ -n "$PLAY_APK" ] && [ -d ".maestro/play" ] && [ -n "$(find .maestro/play -m
     --debug-output maestro-artifacts/debug-play || MAESTRO_EXIT=$?
 fi
 
-# Collect any stray screenshots into maestro-artifacts/buttons/ if Maestro placed them relative to .maestro/
-if [ -d ".maestro/maestro-artifacts/buttons" ]; then
-  find .maestro/maestro-artifacts/buttons -name '*.png' -exec mv -f {} maestro-artifacts/buttons/ \; || true
+# Collect button screenshots into maestro-artifacts/buttons/
+find . -maxdepth 1 -name '[0-9][0-9]_*.png' -exec mv -f {} maestro-artifacts/buttons/ \; || true
+find .maestro -maxdepth 3 -name '[0-9][0-9]_*.png' -exec mv -f {} maestro-artifacts/buttons/ \; || true
+if [ -d "$HOME/.maestro/tests" ]; then
+  find "$HOME/.maestro/tests" -name '[0-9][0-9]_*.png' -exec cp -f {} maestro-artifacts/buttons/ \; || true
 fi
-find . -maxdepth 1 -name '*.png' -exec mv -f {} maestro-artifacts/buttons/ \; || true
-find .maestro -maxdepth 1 -name '*.png' -exec mv -f {} maestro-artifacts/buttons/ \; || true
+echo "Collected button screenshots: $(find maestro-artifacts/buttons -name '*.png' | wc -l)"
 
 # 13-language real emulator screenshot sweep on FOSS Debug APK (io.appfactory.snapindex)
 LOCALES=(en es pt-BR fr de it ja ko zh-CN hi id tr ar)
@@ -112,18 +113,16 @@ done
 adb shell cmd locale set-app-locales "$FOSS_APP_ID" --locales "" || true
 
 # Generate visual contact sheets (while preserving all individual full-res PNGs)
+if ! python3 -c "import PIL" 2>/dev/null; then
+  sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil || \
+    python3 -m pip install --break-system-packages --quiet pillow
+fi
+
 python3 - <<'PYEOF'
 import glob
 import math
 import os
-import subprocess
-import sys
-
-try:
-    from PIL import Image, ImageDraw, ImageFont
-except ImportError:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "pillow"])
-    from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 
 def make_contact_sheet(pattern: str, out_path: str, cols: int = 4) -> None:

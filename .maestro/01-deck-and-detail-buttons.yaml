@@ -14,7 +14,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "Sakura Nigiri House"
     timeout: 10000
-- takeScreenshot: "maestro-artifacts/buttons/01_deck_initial"
+- takeScreenshot: "01_deck_initial"
 
 # 1. Masthead Plan Badge -> Subscription (FOSS) + Legal Sheets
 - tapOn:
@@ -24,7 +24,7 @@ appId: io.appfactory.snapindex
     timeout: 5000
 - assertVisible: "Free vs. Pro"
 - assertVisible: "OPEN-SOURCE FOSS EDITION"
-- takeScreenshot: "maestro-artifacts/buttons/02_subscription_free_foss"
+- takeScreenshot: "02_subscription_free_foss"
 
 - scrollUntilVisible:
     element:
@@ -36,7 +36,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "On-Device Screenshot Processing"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/03_sub_privacy_sheet"
+- takeScreenshot: "03_sub_privacy_sheet"
 - tapOn:
     id: "btn_sheet_done"
 
@@ -50,7 +50,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "License & Ownership"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/04_sub_terms_sheet"
+- takeScreenshot: "04_sub_terms_sheet"
 - tapOn:
     id: "btn_sheet_close"
 
@@ -74,7 +74,7 @@ appId: io.appfactory.snapindex
 - hideKeyboard
 - assertVisible: "Sakura Nigiri House"
 - assertNotVisible: "Cafe Wi-Fi QR"
-- takeScreenshot: "maestro-artifacts/buttons/05_deck_search_nigiri"
+- takeScreenshot: "05_deck_search_nigiri"
 
 - tapOn:
     id: "btn_clear_search"
@@ -89,7 +89,7 @@ appId: io.appfactory.snapindex
     visible: "Sakura Nigiri House"
     timeout: 5000
 - assertNotVisible: "Cafe Wi-Fi QR"
-- takeScreenshot: "maestro-artifacts/buttons/06_deck_bucket_receipts"
+- takeScreenshot: "06_deck_bucket_receipts"
 
 - tapOn:
     id: "chip_bucket_codes_tickets"
@@ -97,7 +97,7 @@ appId: io.appfactory.snapindex
     visible: "Cafe Wi-Fi QR"
     timeout: 5000
 - assertNotVisible: "Sakura Nigiri House"
-- takeScreenshot: "maestro-artifacts/buttons/07_deck_bucket_codes"
+- takeScreenshot: "07_deck_bucket_codes"
 
 - tapOn:
     id: "chip_bucket_all"
@@ -120,7 +120,7 @@ appId: io.appfactory.snapindex
 # 5. Smart Entity Pill Inline Copy + Card Action Bar (Pin / Archive / Undo)
 - scrollUntilVisible:
     element:
-      id: "card-demo:promo"
+      id: "pill-PROMO"
     direction: DOWN
     centerElement: true
 - tapOn:
@@ -128,11 +128,11 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "Copied"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/08_deck_pill_copied"
+- takeScreenshot: "08_deck_pill_copied"
 
 - scrollUntilVisible:
     element:
-      id: "card-demo:sushi"
+      id: "btn_pin_demo:sushi"
     direction: UP
     centerElement: true
 - tapOn:
@@ -140,7 +140,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: ".*1 pinned.*"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/09_deck_card_pinned"
+- takeScreenshot: "09_deck_card_pinned"
 - tapOn:
     id: "btn_pin_demo:sushi"
 - assertNotVisible: ".*1 pinned.*"
@@ -151,7 +151,7 @@ appId: io.appfactory.snapindex
     visible: "Undo"
     timeout: 5000
 - assertNotVisible: "Sakura Nigiri House"
-- takeScreenshot: "maestro-artifacts/buttons/10_deck_archived_undo"
+- takeScreenshot: "10_deck_archived_undo"
 - tapOn: "Undo"
 - extendedWaitUntil:
     visible: "Sakura Nigiri House"
@@ -163,13 +163,13 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "RECOGNISED TEXT"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/11_detail_sheet"
+- takeScreenshot: "11_detail_sheet"
 - tapOn:
     id: "btn_detail_copy_all"
 - extendedWaitUntil:
     visible: "Copied text"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/12_detail_copy_all"
+- takeScreenshot: "12_detail_copy_all"
 - tapOn:
     id: "btn_detail_close"
 - extendedWaitUntil:
@@ -191,7 +191,7 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "Unpin"
     timeout: 5000
-- takeScreenshot: "maestro-artifacts/buttons/13_detail_pin"
+- takeScreenshot: "13_detail_pin"
 - tapOn:
     id: "btn_detail_pin"
 - extendedWaitUntil:
