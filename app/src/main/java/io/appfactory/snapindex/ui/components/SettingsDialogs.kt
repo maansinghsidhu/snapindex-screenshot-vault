@@ -56,12 +56,12 @@ fun LogoutConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.dialog_logout_title)) },
         text = { Text(stringResource(R.string.dialog_logout_body)) },
         confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_dialog_confirm")) {
                 Text(stringResource(R.string.settings_btn_log_out))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_dialog_dismiss")) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
@@ -89,13 +89,13 @@ fun DeleteAccountStepOneDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
             TextButton(
                 onClick = onContinue,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_dialog_confirm"),
             ) {
                 Text(stringResource(R.string.action_continue))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_dialog_dismiss")) {
                 Text(stringResource(R.string.dialog_delete_keep))
             }
         },
@@ -115,13 +115,13 @@ fun DeleteAccountStepTwoDialog(email: String, onConfirmDelete: () -> Unit, onDis
             OutlinedButton(
                 onClick = onConfirmDelete,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_dialog_confirm"),
             ) {
                 Text(stringResource(R.string.dialog_delete_forever))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_dialog_dismiss")) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
@@ -137,12 +137,12 @@ fun ClearCacheConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.dialog_clear_cache_title)) },
         text = { Text(stringResource(R.string.dialog_clear_cache_body)) },
         confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_dialog_confirm")) {
                 Text(stringResource(R.string.settings_btn_clear_cache))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_dialog_dismiss")) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
@@ -166,7 +166,7 @@ fun LanguageSectionCard(onOpenLanguagePicker: () -> Unit) {
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -197,6 +197,7 @@ fun LanguageSectionCard(onOpenLanguagePicker: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LanguagePickerDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -207,6 +208,7 @@ fun LanguagePickerDialog(onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("dialog_language_picker"),
         title = { Text(stringResource(R.string.settings_language_dialog_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -226,7 +228,7 @@ fun LanguagePickerDialog(onDismiss: () -> Unit) {
                                         AppLocaleManager.setApplicationLocale(activity, tag)
                                     }
                                 },
-                            ),
+                            ).testTag("lang_option_${tag.ifEmpty { "system" }}"),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = selected, onClick = null)
@@ -237,7 +239,7 @@ fun LanguagePickerDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_lang_cancel")) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
@@ -252,15 +254,16 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 internal object SettingsIntentActions {
     private const val FEEDBACK_EMAIL = "maanindersinghsidhu@gmail.com"
-    private const val STORE_WEB_URL = "https://play.google.com/store/apps/details?id=io.appfactory.snapindex"
+    private const val STORE_WEB_PREFIX = "https://play.google.com/store/apps/details?id="
     private const val GITHUB_REPO_URL = "https://github.com/maansinghsidhu/snapindex-screenshot-vault"
 
     fun openStoreListing(context: Context): String? {
+        val pkg = context.packageName
         val primaryUri =
             if (DistributionInfo.IS_FOSS) {
                 Uri.parse(GITHUB_REPO_URL)
             } else {
-                Uri.parse("market://details?id=io.appfactory.snapindex")
+                Uri.parse("market://details?id=$pkg")
             }
         val intent = Intent(Intent.ACTION_VIEW, primaryUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching {
@@ -269,7 +272,7 @@ internal object SettingsIntentActions {
         }.getOrElse {
             runCatching {
                 val fallback =
-                    Intent(Intent.ACTION_VIEW, Uri.parse(STORE_WEB_URL))
+                    Intent(Intent.ACTION_VIEW, Uri.parse("$STORE_WEB_PREFIX$pkg"))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(fallback)
                 null
@@ -278,7 +281,7 @@ internal object SettingsIntentActions {
     }
 
     fun shareSnapIndex(context: Context): String? {
-        val url = if (DistributionInfo.IS_FOSS) GITHUB_REPO_URL else STORE_WEB_URL
+        val url = if (DistributionInfo.IS_FOSS) GITHUB_REPO_URL else "$STORE_WEB_PREFIX${context.packageName}"
         val text = context.getString(R.string.intent_share_text_format, url)
         val send =
             Intent(Intent.ACTION_SEND)

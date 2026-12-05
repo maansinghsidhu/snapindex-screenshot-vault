@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -107,7 +108,7 @@ private fun SheetBody(stamp: String, title: String, sections: List<Pair<String, 
                 Text(stamp, style = StampMonoStyle, color = MaterialTheme.colorScheme.primary)
                 Text(title, style = MaterialTheme.typography.headlineSmall)
             }
-            IconButton(onClick = onDismiss) {
+            IconButton(onClick = onDismiss, modifier = Modifier.testTag("btn_sheet_close")) {
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = stringResource(R.string.cd_close_sheet_format, title),
@@ -132,7 +133,10 @@ private fun SheetBody(stamp: String, title: String, sections: List<Pair<String, 
             }
         }
         Spacer(Modifier.height(4.dp))
-        Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Button(
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_sheet_done"),
+        ) {
             Text(stringResource(R.string.action_done))
         }
     }

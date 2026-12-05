@@ -479,7 +479,7 @@ private fun PlayPurchaseActions(
             ) {
                 Text(
                     stringResource(R.string.sub_btn_restore),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -489,7 +489,7 @@ private fun PlayPurchaseActions(
             ) {
                 Text(
                     stringResource(R.string.sub_btn_manage),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

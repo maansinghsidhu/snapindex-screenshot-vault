@@ -75,7 +75,7 @@ import io.appfactory.snapindex.ui.components.LanguageSectionCard
 import io.appfactory.snapindex.ui.components.LogoutConfirmDialog
 import io.appfactory.snapindex.ui.components.SettingsIntentActions
 import io.appfactory.snapindex.ui.theme.StampMonoStyle
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -243,17 +243,23 @@ private fun AccountAndSyncPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(onClick = onExportBackup, modifier = Modifier.heightIn(min = 48.dp)) {
+                Button(
+                    onClick = onExportBackup,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_foss_export_backup"),
+                ) {
                     Text(
                         stringResource(R.string.settings_btn_export_json_backup),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                OutlinedButton(onClick = onRestoreBackup, modifier = Modifier.heightIn(min = 48.dp)) {
+                OutlinedButton(
+                    onClick = onRestoreBackup,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_foss_restore_backup"),
+                ) {
                     Text(
                         stringResource(R.string.settings_btn_restore_backup),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -274,7 +280,7 @@ private fun AccountAndSyncPanel(
                 ) {
                     Text(
                         stringResource(R.string.settings_btn_sign_in_create),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -329,7 +335,7 @@ private fun SignedInAccountDetails(
                         R.string.settings_btn_sync_now
                     },
                 ),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -338,7 +344,7 @@ private fun SignedInAccountDetails(
             enabled = syncState.status != CloudSyncStatus.SYNCING && !isDeleting,
             modifier = Modifier.heightIn(min = 48.dp).testTag("btn_logout"),
         ) {
-            Text(stringResource(R.string.settings_btn_log_out), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.settings_btn_log_out), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
     TextButton(
@@ -463,11 +469,22 @@ private fun PreferencesPanel(
                     selected = state.themeMode == mode,
                     onClick = { onThemeMode(mode) },
                     label = { Text(stringResource(mode.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    modifier = Modifier.testTag("chip_theme_${mode.name.lowercase()}"),
                 )
             }
         }
-        TogglePreferenceRow(stringResource(R.string.settings_toggle_paper_tint), state.paperTint, onPaperTint)
-        TogglePreferenceRow(stringResource(R.string.settings_toggle_haptics), state.hapticsEnabled, onHaptics)
+        TogglePreferenceRow(
+            stringResource(R.string.settings_toggle_paper_tint),
+            state.paperTint,
+            onPaperTint,
+            Modifier.testTag("switch_paper_tint"),
+        )
+        TogglePreferenceRow(
+            stringResource(R.string.settings_toggle_haptics),
+            state.hapticsEnabled,
+            onHaptics,
+            Modifier.testTag("switch_haptics"),
+        )
         Text(stringResource(R.string.settings_export_format_label), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ExportFormat.entries.forEach { format ->
@@ -475,6 +492,7 @@ private fun PreferencesPanel(
                     selected = state.defaultExportFormat == format,
                     onClick = { onDefaultExport(format) },
                     label = { Text(stringResource(format.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    modifier = Modifier.testTag("chip_export_${format.name.lowercase()}"),
                 )
             }
         }
@@ -482,11 +500,16 @@ private fun PreferencesPanel(
 }
 
 @Composable
-private fun TogglePreferenceRow(label: String, checked: Boolean, onChanged: (Boolean) -> Unit) {
+private fun TogglePreferenceRow(
+    label: String,
+    checked: Boolean,
+    onChanged: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChanged),
@@ -517,23 +540,34 @@ private fun IndexingPanel(state: SnapUiState, onGrant: () -> Unit, onReindex: ()
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!state.hasPermission) {
-                Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp)) {
+                Button(
+                    onClick = onGrant,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_grant_access"),
+                ) {
                     Text(
                         stringResource(R.string.settings_btn_grant_access),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            OutlinedButton(onClick = onReindex, modifier = Modifier.heightIn(min = 48.dp)) {
+            OutlinedButton(
+                onClick = onReindex,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_reindex_now"),
+            ) {
                 Text(
                     stringResource(R.string.settings_btn_reindex_now),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        TogglePreferenceRow(stringResource(R.string.settings_toggle_demo_deck), state.demoEnabled, onDemo)
+        TogglePreferenceRow(
+            stringResource(R.string.settings_toggle_demo_deck),
+            state.demoEnabled,
+            onDemo,
+            Modifier.testTag("switch_demo_deck"),
+        )
     }
 }
 
@@ -557,7 +591,7 @@ private fun DataPrivacyPanel(
             ) {
                 Text(
                     stringResource(R.string.settings_btn_export_backup),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -567,7 +601,7 @@ private fun DataPrivacyPanel(
             ) {
                 Text(
                     stringResource(R.string.settings_btn_restore_backup),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -577,7 +611,7 @@ private fun DataPrivacyPanel(
             ) {
                 Text(
                     stringResource(R.string.settings_btn_clear_cache),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -617,13 +651,13 @@ private fun AboutGrowthPanel(onRate: () -> Unit, onShare: () -> Unit, onFeedback
                 onClick = onRate,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_rate_app"),
             ) {
-                Text(stringResource(R.string.settings_btn_rate_app), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.settings_btn_rate_app), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onShare,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("btn_share_app"),
             ) {
-                Text(stringResource(R.string.settings_btn_share_app), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.settings_btn_share_app), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onFeedback,
@@ -631,7 +665,7 @@ private fun AboutGrowthPanel(onRate: () -> Unit, onShare: () -> Unit, onFeedback
             ) {
                 Text(
                     stringResource(R.string.settings_btn_send_feedback),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -788,7 +822,10 @@ private fun syncSummaryLine(syncState: CloudSyncState): String {
     return if (lastMs == null || lastMs <= 0L) {
         syncState.message ?: stringResource(R.string.settings_sync_not_synced)
     } else {
-        val stamp = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(lastMs))
+        val stamp =
+            DateFormat
+                .getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault())
+                .format(Date(lastMs))
         stringResource(R.string.settings_sync_last_synced_format, stamp, syncState.syncedCardCount)
     }
 }

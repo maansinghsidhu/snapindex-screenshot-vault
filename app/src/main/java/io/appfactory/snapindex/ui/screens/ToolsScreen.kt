@@ -37,7 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.snapindex.R
@@ -49,7 +51,7 @@ import io.appfactory.snapindex.ui.theme.StampMonoStyle
 import kotlinx.coroutines.delay
 import java.math.BigDecimal
 
-private const val COPY_HOLD_MS = 1400L
+private const val COPY_HOLD_MS = 12000L
 private const val MAX_SHARE_CHARS = 100_000
 
 @Composable
@@ -106,9 +108,14 @@ private fun SectionCard(title: String, subtitle: String, pro: Boolean, content: 
 }
 
 @Composable
-private fun ProLock(onOpen: () -> Unit) {
-    OutlinedButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.tools_unlock_pro), maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun ProLock(testTag: String, onOpen: () -> Unit) {
+    OutlinedButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp).testTag(testTag)) {
+        Text(
+            stringResource(R.string.tools_unlock_pro),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -121,7 +128,7 @@ private fun ReceiptsCard(state: SnapUiState, vm: SnapIndexViewModel) {
         pro = true,
     ) {
         if (!state.isPro) {
-            ProLock { vm.openOverlay(AppOverlay.SUBSCRIPTION) }
+            ProLock("btn_pro_lock_receipts") { vm.openOverlay(AppOverlay.SUBSCRIPTION) }
             return@SectionCard
         }
         if (state.receipts.isEmpty()) {
@@ -132,25 +139,27 @@ private fun ReceiptsCard(state: SnapUiState, vm: SnapIndexViewModel) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = { vm.export(markdown = state.defaultExportFormat.isMarkdown) },
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_export_primary"),
             ) {
                 Text(
                     stringResource(R.string.tools_export_format, stringResource(state.defaultExportFormat.labelRes)),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                 )
             }
             val altMarkdown = !state.defaultExportFormat.isMarkdown
             OutlinedButton(
                 onClick = { vm.export(markdown = altMarkdown) },
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_export_alt"),
             ) {
                 Text(
                     stringResource(
                         if (altMarkdown) R.string.tools_export_markdown else R.string.tools_export_csv,
                     ),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -186,7 +195,8 @@ private fun ReceiptsSummaryList(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clickable { onOpenCard(r.sourceKey) }
-                .padding(vertical = 4.dp),
+                .padding(vertical = 4.dp)
+                .testTag("receipt_row_${r.sourceKey}"),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -230,7 +240,7 @@ private fun ExportPreviewBlock(payload: ExportPayload, onCopy: () -> Unit, onSha
                 onCopy()
                 copied = true
             },
-            modifier = Modifier.heightIn(min = 48.dp),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_copy_export"),
         ) {
             Text(
                 stringResource(
@@ -241,7 +251,7 @@ private fun ExportPreviewBlock(payload: ExportPayload, onCopy: () -> Unit, onSha
         }
         TextButton(
             onClick = { shareText(context, payload, formatLabel)?.let(onShareError) },
-            modifier = Modifier.heightIn(min = 48.dp),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_share_export"),
         ) {
             Text(stringResource(R.string.tools_share_format, formatLabel))
         }
@@ -275,7 +285,7 @@ private fun PurgeCard(state: SnapUiState, vm: SnapIndexViewModel) {
         pro = true,
     ) {
         if (!state.isPro) {
-            ProLock { vm.openOverlay(AppOverlay.SUBSCRIPTION) }
+            ProLock("btn_pro_lock_purge") { vm.openOverlay(AppOverlay.SUBSCRIPTION) }
             return@SectionCard
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -284,6 +294,7 @@ private fun PurgeCard(state: SnapUiState, vm: SnapIndexViewModel) {
                     selected = state.purgeRule == rule,
                     onClick = { vm.setPurgeRule(rule) },
                     label = { Text(stringResource(rule.labelRes)) },
+                    modifier = Modifier.testTag("chip_purge_${rule.name.lowercase()}"),
                 )
             }
         }
@@ -298,7 +309,7 @@ private fun PurgeCard(state: SnapUiState, vm: SnapIndexViewModel) {
         Button(
             onClick = vm::runPurgeNow,
             enabled = state.purgeRule != PurgeRule.OFF,
-            modifier = Modifier.heightIn(min = 48.dp),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_run_purge"),
         ) {
             Text(stringResource(R.string.tools_run_purge_now))
         }
@@ -313,13 +324,16 @@ private fun VaultCard(state: SnapUiState, vm: SnapIndexViewModel) {
         pro = true,
     ) {
         when {
-            !state.isPro -> ProLock { vm.openOverlay(AppOverlay.SUBSCRIPTION) }
+            !state.isPro -> ProLock("btn_pro_lock_vault") { vm.openOverlay(AppOverlay.SUBSCRIPTION) }
             !state.vaultUnlocked -> {
                 Text(
                     stringResource(R.string.tools_vault_locked_count_format, state.vaulted.size),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Button(onClick = vm::unlockVault, modifier = Modifier.heightIn(min = 48.dp)) {
+                Button(
+                    onClick = vm::unlockVault,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_unlock_vault"),
+                ) {
                     Text(stringResource(R.string.tools_unlock_vault))
                 }
             }
@@ -344,13 +358,16 @@ private fun VaultCard(state: SnapUiState, vm: SnapIndexViewModel) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(
                             onClick = { vm.moveToVault(e.key, false) },
-                            modifier = Modifier.heightIn(min = 48.dp),
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_unvault_${e.key}"),
                         ) {
                             Text(stringResource(R.string.tools_remove_from_vault))
                         }
                     }
                 }
-                OutlinedButton(onClick = vm::lockVault, modifier = Modifier.heightIn(min = 48.dp)) {
+                OutlinedButton(
+                    onClick = vm::lockVault,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("btn_lock_vault"),
+                ) {
                     Text(stringResource(R.string.tools_lock_vault))
                 }
             }
@@ -393,17 +410,26 @@ private fun ArchiveCard(state: SnapUiState, vm: SnapIndexViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        TextButton(onClick = { vm.restore(e.key) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        TextButton(
+                            onClick = { vm.restore(e.key) },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_restore_${e.key}"),
+                        ) {
                             Text(stringResource(R.string.action_restore))
                         }
-                        TextButton(onClick = { vm.deleteEntry(e.key) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        TextButton(
+                            onClick = { vm.deleteEntry(e.key) },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("btn_delete_${e.key}"),
+                        ) {
                             Text(stringResource(R.string.action_delete))
                         }
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            OutlinedButton(onClick = vm::clearArchived, modifier = Modifier.heightIn(min = 48.dp)) {
+            OutlinedButton(
+                onClick = vm::clearArchived,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("btn_clear_archive"),
+            ) {
                 Text(stringResource(R.string.tools_clear_archive))
             }
         }

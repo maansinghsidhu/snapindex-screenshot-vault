@@ -1,5 +1,6 @@
 package io.appfactory.snapindex.ui
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -151,25 +152,27 @@ private fun AppRootEffects(
     }
     LaunchedEffect(message) {
         val msg = message ?: return@LaunchedEffect
-        val resolvedText =
-            msg.textRes?.let { res ->
-                when (msg.formatArgs.size) {
-                    0 -> context.getString(res)
-                    1 -> context.getString(res, msg.formatArgs[0])
-                    2 -> context.getString(res, msg.formatArgs[0], msg.formatArgs[1])
-                    else -> msg.text
-                }
-            } ?: msg.text
+        val resolvedText = resolveSnackMessage(context, msg)
+        val hasUndo = msg.undoKey != null
         val result =
             snackbar.showSnackbar(
                 resolvedText,
-                actionLabel = if (msg.undoKey != null) context.getString(R.string.action_undo) else null,
-                duration = SnackbarDuration.Short,
+                actionLabel = if (hasUndo) context.getString(R.string.action_undo) else null,
+                duration = if (hasUndo) SnackbarDuration.Long else SnackbarDuration.Short,
             )
         if (result == SnackbarResult.ActionPerformed && msg.undoKey != null) viewModel.restore(msg.undoKey)
         viewModel.consumeMessage()
     }
 }
+
+private fun resolveSnackMessage(context: Context, msg: SnackMessage): String = msg.textRes?.let { res ->
+    when (msg.formatArgs.size) {
+        0 -> context.getString(res)
+        1 -> context.getString(res, msg.formatArgs[0])
+        2 -> context.getString(res, msg.formatArgs[0], msg.formatArgs[1])
+        else -> msg.text
+    }
+} ?: msg.text
 
 @Composable
 private fun AppModals(state: SnapUiState, viewModel: SnapIndexViewModel, container: AppContainer) {
@@ -334,7 +337,18 @@ private fun Masthead(state: SnapUiState, onBadge: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
+                val appTitle = stringResource(R.string.app_name)
+                Text(
+                    appTitle,
+                    style =
+                    if (appTitle.length > 9) {
+                        MaterialTheme.typography.headlineMedium
+                    } else {
+                        MaterialTheme.typography.headlineLarge
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 val summary =
                     if (state.pinnedCount > 0) {
                         stringResource(

@@ -49,11 +49,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.appfactory.snapindex.R
@@ -69,7 +73,7 @@ import io.appfactory.snapindex.ui.theme.StampMonoStyle
 import kotlinx.coroutines.delay
 
 private const val FULL_IMG_DIM = 1024
-private const val COPY_RESET_MS = 1500L
+private const val COPY_RESET_MS = 12000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,7 +108,7 @@ fun CardDetailSheet(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun CardDetailContent(
     entity: ScreenshotEntity,
@@ -137,6 +141,7 @@ private fun CardDetailContent(
         modifier =
         Modifier
             .fillMaxWidth()
+            .semantics { testTagsAsResourceId = true }
             .verticalScroll(scroll)
             .padding(horizontal = 20.dp)
             .padding(bottom = 28.dp),
@@ -240,7 +245,7 @@ private fun DetailHeader(entity: ScreenshotEntity, onDismiss: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onDismiss) {
+        IconButton(onClick = onDismiss, modifier = Modifier.testTag("btn_detail_close")) {
             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_close_card_details))
         }
     }
@@ -302,7 +307,7 @@ private fun OcrTextSection(text: String, copiedAll: Boolean, onCopyAll: () -> Un
             modifier = Modifier.weight(1f),
         )
         if (text.isNotBlank()) {
-            TextButton(onClick = onCopyAll, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(onClick = onCopyAll, modifier = Modifier.heightIn(min = 48.dp).testTag("btn_detail_copy_all")) {
                 Icon(
                     if (copiedAll) Icons.Filled.Check else Icons.Filled.ContentCopy,
                     contentDescription = null,
@@ -343,7 +348,7 @@ private fun DetailActionsRow(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = onPin,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_detail_pin"),
             ) {
                 Icon(
                     if (entity.pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
@@ -358,7 +363,7 @@ private fun DetailActionsRow(
             }
             OutlinedButton(
                 onClick = onVault,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_detail_vault"),
             ) {
                 Icon(
                     if (entity.vaulted) Icons.Filled.LockOpen else Icons.Filled.Lock,
@@ -381,14 +386,14 @@ private fun DetailActionsRow(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = onShare,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_detail_share"),
             ) {
                 Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                 Text(stringResource(R.string.action_share_ocr), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onArchiveOrRestore,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_detail_archive"),
             ) {
                 Icon(Icons.Filled.Archive, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
                 Text(

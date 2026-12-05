@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -441,6 +442,121 @@ class AppRootUiTest {
         composeRule.onNodeWithText("Clear archive").performClick()
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Nothing archived.").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun settingsControls_preferencesClearCacheDemoToggleAndSheetsWorkEndToEnd() {
+        launchApp()
+
+        composeRule.onNodeWithTag("nav_settings").performClick()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("chip_theme_light"))
+        composeRule.onNodeWithTag("chip_theme_light").performClick()
+        composeRule.onNodeWithTag("chip_theme_dark").performClick()
+        composeRule.onNodeWithTag("switch_paper_tint").performClick()
+        composeRule.onNodeWithTag("switch_haptics").performClick()
+        composeRule.onNodeWithTag("chip_export_markdown").performClick()
+
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("settings_language_card"))
+        composeRule.onNodeWithTag("settings_language_card").performClick()
+        composeRule.onNodeWithTag("dialog_language_picker").assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_lang_cancel").performClick()
+
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("switch_demo_deck"))
+        composeRule.onNodeWithTag("switch_demo_deck").performClick()
+        composeRule.onNodeWithTag("nav_deck").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Your index deck is clear").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("btn_empty_action").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Sakura Nigiri House").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("nav_settings").performClick()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("btn_clear_cache"))
+        composeRule.onNodeWithTag("btn_clear_cache").performClick()
+        composeRule.onNodeWithText("Clear thumbnail cache?").assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_dialog_confirm").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Thumbnail cache cleared").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("btn_licenses"))
+        composeRule.onNodeWithTag("btn_terms_service").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("License & Ownership").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("btn_sheet_done").performSemanticsAction(SemanticsActions.OnClick)
+
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("section_dev_preview"))
+        composeRule.onNodeWithTag("btn_licenses").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("SnapIndex Core (Apache-2.0)").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("btn_sheet_close").performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    @Test
+    fun detailSheetActions_snackbarUndoAndToolsReceiptRowAndVaultLockWork() {
+        launchApp()
+
+        composeRule.onNodeWithTag("card-demo:sushi").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithTag("btn_detail_pin").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule
+            .onNodeWithTag("btn_detail_pin")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Unpin").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule
+            .onNodeWithTag("btn_detail_archive")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Undo").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Sakura Nigiri House").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("nav_settings").performClick()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("section_dev_preview"))
+        composeRule.onNodeWithTag("section_dev_preview").performClick()
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("switch_pro_preview"))
+        composeRule.onNodeWithTag("switch_pro_preview").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("PRO").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("nav_tools").performClick()
+        composeRule.onNodeWithTag("btn_export_primary").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithTag("btn_copy_export").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("btn_copy_export").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("Copied CSV").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("btn_unlock_vault"))
+        composeRule.onNodeWithTag("btn_unlock_vault").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithTag("btn_lock_vault").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("btn_lock_vault").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithTag("btn_unlock_vault").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("receipt_row_demo:sushi"))
+        composeRule.onNodeWithTag("receipt_row_demo:sushi").performClick()
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText("EXTRACTED RECEIPT · PRO").fetchSemanticsNodes().isNotEmpty()
         }
     }
 }

@@ -1,0 +1,156 @@
+appId: io.appfactory.snapindex
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Close app"
+
+- extendedWaitUntil:
+    visible: "SnapIndex"
+    timeout: 15000
+- tapOn:
+    id: "nav_settings"
+- extendedWaitUntil:
+    visible: "Offline Privacy & Local Backup"
+    timeout: 5000
+- takeScreenshot: "25_settings_top"
+
+# 1. Preferences: Theme, Paper Tint, Haptics, Default Export Format
+- scrollUntilVisible:
+    element:
+      id: "chip_theme_dark"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "chip_theme_dark"
+- takeScreenshot: "26_settings_dark_theme"
+- tapOn:
+    id: "chip_theme_light"
+- takeScreenshot: "27_settings_light_theme"
+
+- scrollUntilVisible:
+    element:
+      id: "switch_paper_tint"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "switch_paper_tint"
+- tapOn:
+    id: "switch_haptics"
+- scrollUntilVisible:
+    element:
+      id: "chip_export_markdown"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "chip_export_markdown"
+
+# 2. Language Picker Dialog
+- scrollUntilVisible:
+    element:
+      id: "settings_language_card"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "settings_language_card"
+- extendedWaitUntil:
+    visible: "Choose Language"
+    timeout: 5000
+- takeScreenshot: "28_settings_language_dialog"
+- tapOn:
+    id: "btn_lang_cancel"
+
+# 3. Demo Deck Toggle + Empty Deck Action
+- scrollUntilVisible:
+    element:
+      id: "switch_demo_deck"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "switch_demo_deck"
+- tapOn:
+    id: "nav_deck"
+- extendedWaitUntil:
+    visible: "Your index deck is clear"
+    timeout: 5000
+- takeScreenshot: "29_deck_empty_state"
+- tapOn:
+    id: "btn_empty_action"
+- extendedWaitUntil:
+    visible: "Sakura Nigiri House"
+    timeout: 5000
+
+# 4. Clear Cache, Legal Sheets, Feedback & Licenses
+- tapOn:
+    id: "nav_settings"
+- scrollUntilVisible:
+    element:
+      id: "btn_clear_cache"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "btn_clear_cache"
+- extendedWaitUntil:
+    visible: "Clear thumbnail cache?"
+    timeout: 5000
+- takeScreenshot: "30_settings_clear_cache_dialog"
+- tapOn:
+    id: "btn_dialog_confirm"
+- extendedWaitUntil:
+    visible: "Thumbnail cache cleared"
+    timeout: 5000
+
+- scrollUntilVisible:
+    element:
+      id: "btn_privacy_policy"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "btn_privacy_policy"
+- extendedWaitUntil:
+    visible: "On-Device Screenshot Processing"
+    timeout: 5000
+- takeScreenshot: "31_settings_privacy_policy"
+- tapOn:
+    id: "btn_sheet_done"
+
+- scrollUntilVisible:
+    element:
+      id: "btn_terms_service"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "btn_terms_service"
+- extendedWaitUntil:
+    visible: "License & Ownership"
+    timeout: 5000
+- takeScreenshot: "32_settings_terms_service"
+- tapOn:
+    id: "btn_sheet_done"
+
+- scrollUntilVisible:
+    element:
+      id: "btn_licenses"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "btn_licenses"
+- extendedWaitUntil:
+    visible: "SnapIndex Core (Apache-2.0)"
+    timeout: 5000
+- takeScreenshot: "33_settings_licenses"
+- tapOn:
+    id: "btn_sheet_done"
+
+- scrollUntilVisible:
+    element:
+      id: "btn_send_feedback"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "btn_send_feedback"
+- waitForAnimationToEnd
+- takeScreenshot: "34_settings_feedback"

@@ -432,4 +432,9 @@
     <string name="entity_action_no_app">कोई ऐप इस क्रिया को संभाल नहीं सकता</string>
     <string name="vault_prompt_title">निजी वॉल्ट अनलॉक करें</string>
     <string name="vault_prompt_subtitle">प्रमाणीकरण करने तक वॉल्ट के स्क्रीनशॉट छिपे रहते हैं</string>
+    <string name="msg_pin_error">पिन स्थिति अपडेट नहीं की जा सकी</string>
+    <string name="msg_archive_error">स्क्रीनशॉट संग्रह नहीं किया जा सका</string>
+    <string name="msg_delete_error">प्रविष्टि हटाई नहीं जा सकी</string>
+    <string name="msg_clear_archive_error">संग्रह साफ़ नहीं किया जा सका</string>
+    <string name="msg_purge_error">स्मार्ट सफ़ाई चलाई नहीं जा सकी</string>
 </resources>
