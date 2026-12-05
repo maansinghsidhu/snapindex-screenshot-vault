@@ -51,7 +51,7 @@ import io.appfactory.snapindex.ui.theme.StampMonoStyle
 import kotlinx.coroutines.delay
 import java.math.BigDecimal
 
-private const val COPY_HOLD_MS = 6000L
+private const val COPY_HOLD_MS = 12000L
 private const val MAX_SHARE_CHARS = 100_000
 
 @Composable

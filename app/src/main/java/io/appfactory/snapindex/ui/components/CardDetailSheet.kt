@@ -73,7 +73,7 @@ import io.appfactory.snapindex.ui.theme.StampMonoStyle
 import kotlinx.coroutines.delay
 
 private const val FULL_IMG_DIM = 1024
-private const val COPY_RESET_MS = 6000L
+private const val COPY_RESET_MS = 12000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
