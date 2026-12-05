@@ -233,7 +233,7 @@ fun EntityPill(entity: SmartEntity, onClick: () -> Unit, modifier: Modifier = Mo
             copyStyle -> DeepInk
             else -> Color.White
         }
-    val action = entityActionDescription(entity)
+    val action = if (copied) stringResource(R.string.pill_copied) else entityActionDescription(entity)
     val displayText = entityDisplayText(entity)
 
     Box(

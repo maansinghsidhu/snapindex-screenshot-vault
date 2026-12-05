@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -210,11 +211,12 @@ private fun SemanticFilterRow(state: SnapUiState, vm: SnapIndexViewModel) {
                     R.string.semantic_suggestion_sushi,
                     R.string.semantic_suggestion_gate,
                 )
-            items(suggestions) { suggestionRes ->
+            itemsIndexed(suggestions) { idx, suggestionRes ->
                 val suggestion = stringResource(suggestionRes)
                 AssistChip(
                     onClick = { vm.setQuery(suggestion) },
                     label = { Text(suggestion) },
+                    modifier = Modifier.testTag("chip_semantic_$idx"),
                 )
             }
         }

@@ -36,6 +36,7 @@ if [ -d ".maestro" ] && [ -n "$(find .maestro -maxdepth 1 \( -name '*.yaml' -o -
   maestro test .maestro/ \
     --format junit \
     --output maestro-artifacts/maestro-report.xml \
+    --test-output-dir maestro-artifacts/raw-maestro \
     --debug-output maestro-artifacts/debug || MAESTRO_EXIT=$?
 else
   echo "ERROR: No .maestro/*.yaml flows found."
@@ -49,16 +50,21 @@ if [ -n "$PLAY_APK" ] && [ -d ".maestro/play" ] && [ -n "$(find .maestro/play -m
   maestro test .maestro/play/ \
     --format junit \
     --output maestro-artifacts/maestro-play-report.xml \
+    --test-output-dir maestro-artifacts/raw-maestro-play \
     --debug-output maestro-artifacts/debug-play || MAESTRO_EXIT=$?
 fi
 
 # Collect button screenshots into maestro-artifacts/buttons/
-find . -maxdepth 1 -name '[0-9][0-9]_*.png' -exec mv -f {} maestro-artifacts/buttons/ \; || true
-find .maestro -maxdepth 3 -name '[0-9][0-9]_*.png' -exec mv -f {} maestro-artifacts/buttons/ \; || true
+find . -path './maestro-artifacts/buttons' -prune -o -name '[0-9][0-9]_*.png' -exec cp -f {} maestro-artifacts/buttons/ \; || true
 if [ -d "$HOME/.maestro/tests" ]; then
   find "$HOME/.maestro/tests" -name '[0-9][0-9]_*.png' -exec cp -f {} maestro-artifacts/buttons/ \; || true
 fi
-echo "Collected button screenshots: $(find maestro-artifacts/buttons -name '*.png' | wc -l)"
+BTN_COUNT=$(find maestro-artifacts/buttons -name '*.png' | wc -l)
+echo "Collected button screenshots: $BTN_COUNT"
+if [ "$BTN_COUNT" -eq 0 ]; then
+  echo "ERROR: Zero button screenshots collected!"
+  MAESTRO_EXIT=1
+fi
 
 # 13-language real emulator screenshot sweep on FOSS Debug APK (io.appfactory.snapindex)
 LOCALES=(en es pt-BR fr de it ja ko zh-CN hi id tr ar)

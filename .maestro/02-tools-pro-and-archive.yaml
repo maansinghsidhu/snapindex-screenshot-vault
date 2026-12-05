@@ -86,12 +86,12 @@ appId: io.appfactory.snapindex
 - extendedWaitUntil:
     visible: "blue sneakers"
     timeout: 5000
-- tapOn: "blue sneakers"
-- hideKeyboard
+- tapOn:
+    id: "chip_semantic_0"
 - extendedWaitUntil:
-    visible: ".*Match:.*"
+    visible: "Blue Pegasus order"
     timeout: 5000
-- assertVisible: "Blue Pegasus order"
+- assertVisible: ".*Match:.*"
 - takeScreenshot: "17_deck_semantic_results"
 
 - scrollUntilVisible:
