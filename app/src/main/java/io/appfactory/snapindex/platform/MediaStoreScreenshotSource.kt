@@ -128,7 +128,7 @@ class MediaStoreScreenshotSource(private val context: Context) : ScreenshotSourc
                 }
             }
         }
-        ScreenshotRef("share:${sha256Short(uri.toString())}", uri, name, System.currentTimeMillis())
+        ScreenshotRef("share:${sha256ContentOrUri(uri)}", uri, name, System.currentTimeMillis())
     }
 
     override suspend fun persistSharedCopy(key: String, bitmap: Bitmap): Uri? = withContext(Dispatchers.IO) {
@@ -146,14 +146,35 @@ class MediaStoreScreenshotSource(private val context: Context) : ScreenshotSourc
         }.getOrNull()
     }
 
-    private fun sha256Short(input: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
-        return digest.take(HASH_BYTES).joinToString("") { "%02x".format(it) }
+    private fun sha256ContentOrUri(uri: Uri): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val hashedStream =
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    val buf = ByteArray(STREAM_BUFFER_BYTES)
+                    var remaining = MAX_HASH_BYTES
+                    var anyRead = false
+                    while (remaining > 0) {
+                        val read = stream.read(buf, 0, minOf(buf.size, remaining))
+                        if (read <= 0) break
+                        digest.update(buf, 0, read)
+                        remaining -= read
+                        anyRead = true
+                    }
+                    anyRead
+                } ?: false
+            }.getOrDefault(false)
+        if (!hashedStream) {
+            digest.update(uri.toString().toByteArray(Charsets.UTF_8))
+        }
+        return digest.digest().take(HASH_BYTES).joinToString("") { "%02x".format(it) }
     }
 
     private companion object {
         const val MS = 1000L
         const val HASH_BYTES = 12
         const val JPEG_QUALITY = 88
+        const val STREAM_BUFFER_BYTES = 8_192
+        const val MAX_HASH_BYTES = 16 * 1024 * 1024
     }
 }
