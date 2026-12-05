@@ -81,13 +81,17 @@ class ScreenshotIndexer(
     }
 
     private suspend fun indexRef(ref: ScreenshotRef, persistShared: Boolean): String? {
-        val bitmap = source.load(ref.uri, MAX_DIM) ?: return null
-        val pixels = sampleGridPixels(bitmap) ?: return null
-        val resolvedKey = ref.key.ifBlank { "share:${fingerprintPixels(bitmap.width, bitmap.height, pixels)}" }
-        return if (persistShared && repository.byKey(resolvedKey) != null) {
-            resolvedKey
+        val bitmap = source.load(ref.uri, MAX_DIM)
+        val pixels = bitmap?.let(::sampleGridPixels)
+        return if (bitmap == null || pixels == null) {
+            null
         } else {
-            persistIndexedRef(ref, bitmap, pixels, resolvedKey, persistShared)
+            val resolvedKey = ref.key.ifBlank { "share:${fingerprintPixels(bitmap.width, bitmap.height, pixels)}" }
+            if (persistShared && repository.byKey(resolvedKey) != null) {
+                resolvedKey
+            } else {
+                persistIndexedRef(ref, bitmap, pixels, resolvedKey, persistShared)
+            }
         }
     }
 
