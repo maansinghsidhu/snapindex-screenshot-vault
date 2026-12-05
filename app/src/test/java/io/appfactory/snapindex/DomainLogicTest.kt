@@ -14,6 +14,8 @@ import io.appfactory.snapindex.domain.ReceiptExtractor
 import io.appfactory.snapindex.domain.ScreenshotBucket
 import io.appfactory.snapindex.domain.SemanticEmbedder
 import io.appfactory.snapindex.domain.SmartEntity
+import io.appfactory.snapindex.domain.SnapBackupCard
+import io.appfactory.snapindex.domain.SnapBackupCodec
 import io.appfactory.snapindex.domain.WifiCredentials
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -295,7 +297,7 @@ class DomainLogicTest {
                     takenAt = 100L,
                     indexedAt = 100L,
                     ocrText = hugeOcr,
-                    bucket = ScreenshotBucket.NOTES.name,
+                    bucket = ScreenshotBucket.CHATS.name,
                 ),
                 SnapBackupCard(
                     key = "c2",
