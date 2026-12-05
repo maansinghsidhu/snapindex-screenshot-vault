@@ -16,6 +16,12 @@ appId: io.appfactory.snapindex
     timeout: 10000
 
 - tapOn: "Search text inside screenshots"
+- runFlow:
+    when:
+      visible: "Got it"
+    commands:
+      - tapOn: "Got it"
+      - tapOn: "Search text inside screenshots"
 - inputText: "nigiri"
 - hideKeyboard
 - assertNotVisible: "Cafe Wi-Fi QR"

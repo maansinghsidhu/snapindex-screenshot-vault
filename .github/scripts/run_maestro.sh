@@ -13,8 +13,9 @@ fi
 
 maestro --version
 
-# Prevent background system ANR dialogs (e.g. Pixel Launcher) from stealing focus on CI emulators
+# Prevent background system ANR dialogs (e.g. Pixel Launcher) and immersive tip overlays from stealing focus on CI emulators
 adb shell settings put secure anr_show_background 0 || true
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
 
 APK=$(find app/build/outputs/apk/foss/debug -name "*.apk" | head -n 1)
