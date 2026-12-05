@@ -482,14 +482,14 @@ class AppRootUiTest {
             composeRule.onAllNodesWithText("Thumbnail cache cleared").fetchSemanticsNodes().isNotEmpty()
         }
 
-        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("btn_terms_service"))
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("btn_licenses"))
         composeRule.onNodeWithTag("btn_terms_service").performClick()
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("License & Ownership").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("btn_sheet_done").performSemanticsAction(SemanticsActions.OnClick)
 
-        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("btn_licenses"))
+        composeRule.onNode(verticalGrid).performScrollToNode(hasTestTag("section_dev_preview"))
         composeRule.onNodeWithTag("btn_licenses").performClick()
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("SnapIndex Core (Apache-2.0)").fetchSemanticsNodes().isNotEmpty()
@@ -505,11 +505,11 @@ class AppRootUiTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithTag("btn_detail_pin").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("btn_detail_pin").performScrollTo().performClick()
+        composeRule.onNodeWithTag("btn_detail_pin").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Unpin").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("btn_detail_archive").performScrollTo().performClick()
+        composeRule.onNodeWithTag("btn_detail_archive").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty()
         }
