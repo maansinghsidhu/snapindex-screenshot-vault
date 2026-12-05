@@ -104,7 +104,7 @@ import kotlin.math.abs
 
 private const val ARCHIVE_THRESHOLD = 0.38f
 private const val RESISTANCE = 0.85f
-private const val COPIED_HOLD_MS = 3000L
+private const val COPIED_HOLD_MS = 6000L
 private const val MAX_PILLS = 6
 
 val LocalSnapHapticsEnabled = compositionLocalOf { true }

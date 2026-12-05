@@ -164,7 +164,7 @@ private fun AppRootEffects(
             snackbar.showSnackbar(
                 resolvedText,
                 actionLabel = if (msg.undoKey != null) context.getString(R.string.action_undo) else null,
-                duration = SnackbarDuration.Short,
+                duration = if (msg.undoKey != null) SnackbarDuration.Long else SnackbarDuration.Short,
             )
         if (result == SnackbarResult.ActionPerformed && msg.undoKey != null) viewModel.restore(msg.undoKey)
         viewModel.consumeMessage()
