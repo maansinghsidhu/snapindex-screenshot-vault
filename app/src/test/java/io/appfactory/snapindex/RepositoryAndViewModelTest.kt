@@ -462,8 +462,12 @@ class SnapIndexViewModelTest {
         viewModel.state.test {
             awaitItem()
             viewModel.setTier(AppTier.PRO)
-            val proState = expectMostRecentItem()
-            assertTrue(proState.isPro || viewModel.state.first { it.isPro }.isPro)
+            var current = awaitItem()
+            while (!current.isPro) {
+                current = awaitItem()
+            }
+            assertTrue(current.isPro)
+            cancelAndIgnoreRemainingEvents()
         }
 
         viewModel.toggleSemantic()
