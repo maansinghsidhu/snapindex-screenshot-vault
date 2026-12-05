@@ -141,6 +141,11 @@ appId: io.appfactory.snapindex
     element:
       id: "search_input"
     direction: UP
+    centerElement: true
+- swipe:
+    start: "50%, 45%"
+    end: "50%, 80%"
+    duration: 400
 - extendedWaitUntil:
     visible: ".*1 pinned.*"
     timeout: 5000
@@ -158,6 +163,11 @@ appId: io.appfactory.snapindex
     element:
       id: "search_input"
     direction: UP
+    centerElement: true
+- swipe:
+    start: "50%, 45%"
+    end: "50%, 80%"
+    duration: 400
 - extendedWaitUntil:
     notVisible: ".*1 pinned.*"
     timeout: 5000
