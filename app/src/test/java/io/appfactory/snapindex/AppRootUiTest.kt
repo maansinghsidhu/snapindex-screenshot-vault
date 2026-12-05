@@ -505,11 +505,17 @@ class AppRootUiTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithTag("btn_detail_pin").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("btn_detail_pin").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule
+            .onNodeWithTag("btn_detail_pin")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Unpin").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithTag("btn_detail_archive").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule
+            .onNodeWithTag("btn_detail_archive")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty()
         }
