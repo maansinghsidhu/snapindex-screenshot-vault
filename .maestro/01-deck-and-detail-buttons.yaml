@@ -137,14 +137,37 @@ appId: io.appfactory.snapindex
     centerElement: true
 - tapOn:
     id: "btn_pin_demo:sushi"
+- scrollUntilVisible:
+    element:
+      id: "search_input"
+    direction: UP
 - extendedWaitUntil:
     visible: ".*1 pinned.*"
     timeout: 5000
+- assertVisible: "PINNED · .*"
+- assertVisible: "Sakura Nigiri House"
 - takeScreenshot: "09_deck_card_pinned"
+- scrollUntilVisible:
+    element:
+      id: "btn_pin_demo:sushi"
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: "btn_pin_demo:sushi"
-- assertNotVisible: ".*1 pinned.*"
+- scrollUntilVisible:
+    element:
+      id: "search_input"
+    direction: UP
+- extendedWaitUntil:
+    notVisible: ".*1 pinned.*"
+    timeout: 5000
+- assertNotVisible: "PINNED · .*"
 
+- scrollUntilVisible:
+    element:
+      id: "btn_archive_demo:sushi"
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: "btn_archive_demo:sushi"
 - extendedWaitUntil:
