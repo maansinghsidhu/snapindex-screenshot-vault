@@ -83,6 +83,7 @@
     <string name="banner_access_needed">ACCESSO AGLI SCREENSHOT NECESSARIO</string>
     <string name="banner_permission_body">Consenti l\'accesso agli screenshot per indicizzare la tua cartella Screenshot — il rullino foto resta intatto e nulla lascia il telefono.</string>
     <string name="action_index_screenshots">Indicizza i miei screenshot</string>
+    <string name="action_pick_screenshots">Scegli con selettore foto</string>
     <string name="empty_deck_title_filtered">Nessuna scheda corrispondente</string>
     <string name="empty_deck_title_clear">Il tuo archivio è vuoto</string>
     <string name="empty_deck_no_query_match_format">Nessuno screenshot indicizzato corrisponde a «%1$s».</string>

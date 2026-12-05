@@ -83,6 +83,7 @@
     <string name="banner_access_needed">スクリーンショットへのアクセスが必要</string>
     <string name="banner_permission_body">Screenshots フォルダへのアクセスを許可して実際のスクショを索引付けします。カメラロールには触れず、端末外への送信も一切ありません。</string>
     <string name="action_index_screenshots">スクショを索引付け</string>
+    <string name="action_pick_screenshots">フォトピッカーで選択</string>
     <string name="empty_deck_title_filtered">一致するカードがありません</string>
     <string name="empty_deck_title_clear">デッキは空です</string>
     <string name="empty_deck_no_query_match_format">「%1$s」に一致するスクリーンショットはありません。</string>

@@ -83,6 +83,7 @@
     <string name="banner_access_needed">EKRAN GÖRÜNTÜSÜ ERİŞİMİ GEREKLİ</string>
     <string name="banner_permission_body">Gerçek Screenshots klasörünüzü indekslemek için Ekran Görüntüleri izni verin — kamera rulonuza dokunulmaz ve hiçbir veri telefonunuzdan çıkmaz.</string>
     <string name="action_index_screenshots">Ekran görüntülerimi indeksle</string>
+    <string name="action_pick_screenshots">Fotoğraf Seçici ile Seç</string>
     <string name="empty_deck_title_filtered">Eşleşen kart yok</string>
     <string name="empty_deck_title_clear">Dizin desteniz boş</string>
     <string name="empty_deck_no_query_match_format">“%1$s” ile eşleşen indekslenmiş ekran görüntüsü yok.</string>

@@ -83,6 +83,7 @@
     <string name="banner_access_needed">ZUGRIFF AUF SCREENSHOTS ERFORDERLICH</string>
     <string name="banner_permission_body">Erlaube den Zugriff auf Screenshots, um deinen Screenshot-Ordner zu indexieren — deine Kamerafotos bleiben unberührt und nichts verlässt dein Smartphone.</string>
     <string name="action_index_screenshots">Meine Screenshots indexieren</string>
+    <string name="action_pick_screenshots">Über Fotoauswahl wählen</string>
     <string name="empty_deck_title_filtered">Keine passenden Karten</string>
     <string name="empty_deck_title_clear">Dein Index-Stapel ist leer</string>
     <string name="empty_deck_no_query_match_format">Keine indexierten Screenshots passen zu „%1$s“.</string>

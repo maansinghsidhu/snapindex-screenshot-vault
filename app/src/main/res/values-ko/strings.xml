@@ -83,6 +83,7 @@
     <string name="banner_access_needed">스크린샷 접근 권한 필요</string>
     <string name="banner_permission_body">실제 Screenshots 폴더를 색인할 수 있도록 접근 권한을 허용해 주세요. 카메라 롤은 건드리지 않으며 외부로 전송되지 않습니다.</string>
     <string name="action_index_screenshots">내 스크린샷 색인하기</string>
+    <string name="action_pick_screenshots">포토 피커로 선택</string>
     <string name="empty_deck_title_filtered">일치하는 카드가 없습니다</string>
     <string name="empty_deck_title_clear">색인 덱이 비어 있습니다</string>
     <string name="empty_deck_no_query_match_format">“%1$s”과(와) 일치하는 스크린샷이 없습니다.</string>

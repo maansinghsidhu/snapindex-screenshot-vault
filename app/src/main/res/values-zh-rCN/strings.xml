@@ -83,6 +83,7 @@
     <string name="banner_access_needed">需要截屏访问权限</string>
     <string name="banner_permission_body">授予 Screenshots 文件夹访问权限以索引您的真实截屏——不会读取相机胶卷，也不会将任何内容上传出手机。</string>
     <string name="action_index_screenshots">索引我的截屏</string>
+    <string name="action_pick_screenshots">通过照片选择器选取</string>
     <string name="empty_deck_title_filtered">没有匹配的卡片</string>
     <string name="empty_deck_title_clear">您的索引卡组已清空</string>
     <string name="empty_deck_no_query_match_format">没有已索引的截屏匹配“%1$s”。</string>

@@ -83,6 +83,7 @@
     <string name="banner_access_needed">ACESSO ÀS CAPTURAS NECESSÁRIO</string>
     <string name="banner_permission_body">Conceda acesso às Capturas para indexar sua pasta real de Screenshots — seu rolo de câmera continua intacto e nada sai do celular.</string>
     <string name="action_index_screenshots">Indexar minhas capturas</string>
+    <string name="action_pick_screenshots">Escolher no seletor de fotos</string>
     <string name="empty_deck_title_filtered">Nenhum cartão correspondente</string>
     <string name="empty_deck_title_clear">Seu fichário de índice está vazio</string>
     <string name="empty_deck_no_query_match_format">Nenhuma captura indexada correspondeu a «%1$s».</string>

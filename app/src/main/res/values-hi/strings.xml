@@ -83,6 +83,7 @@
     <string name="banner_access_needed">स्क्रीनशॉट अनुमति आवश्यक</string>
     <string name="banner_permission_body">अपना वास्तविक Screenshots फ़ोल्डर इंडेक्स करने के लिए स्क्रीनशॉट एक्सेस दें — कैमरा रोल अछूता रहता है और कुछ भी फ़ोन से बाहर नहीं जाता।</string>
     <string name="action_index_screenshots">मेरे स्क्रीनशॉट इंडेक्स करें</string>
+    <string name="action_pick_screenshots">फ़ोटो पिकर से चुनें</string>
     <string name="empty_deck_title_filtered">कोई मेल खाने वाले कार्ड नहीं</string>
     <string name="empty_deck_title_clear">आपका इंडेक्स डेक खाली है</string>
     <string name="empty_deck_no_query_match_format">कोई भी इंडेक्स किया गया स्क्रीनशॉट “%1$s” से मेल नहीं खाया।</string>

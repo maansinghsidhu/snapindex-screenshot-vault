@@ -83,6 +83,7 @@
     <string name="banner_access_needed">ACCESO A CAPTURAS NECESARIO</string>
     <string name="banner_permission_body">Concede acceso a Capturas para indexar tu carpeta real de Screenshots — tu carrete queda intacto y nada sale del teléfono.</string>
     <string name="action_index_screenshots">Indexar mis capturas</string>
+    <string name="action_pick_screenshots">Elegir con el selector de fotos</string>
     <string name="empty_deck_title_filtered">Sin tarjetas coincidentes</string>
     <string name="empty_deck_title_clear">Tu mazo de índice está vacío</string>
     <string name="empty_deck_no_query_match_format">Ninguna captura indexada coincide con «%1$s».</string>

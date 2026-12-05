@@ -83,6 +83,7 @@
     <string name="banner_access_needed">ACCÈS AUX CAPTURES REQUIS</string>
     <string name="banner_permission_body">Autorisez l\'accès aux Captures pour indexer votre vrai dossier Screenshots — votre pellicule reste intacte et rien ne quitte votre téléphone.</string>
     <string name="action_index_screenshots">Indexer mes captures</string>
+    <string name="action_pick_screenshots">Choisir via le sélecteur photo</string>
     <string name="empty_deck_title_filtered">Aucune carte correspondante</string>
     <string name="empty_deck_title_clear">Votre fichier d\'index est vide</string>
     <string name="empty_deck_no_query_match_format">Aucune capture indexée ne correspond à « %1$s ».</string>

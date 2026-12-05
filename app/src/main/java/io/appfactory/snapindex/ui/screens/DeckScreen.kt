@@ -3,11 +3,14 @@ package io.appfactory.snapindex.ui.screens
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,6 +76,13 @@ fun DeckScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             vm.refreshPermissionAndIndex()
         }
+    val photoPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+            if (uris.isNotEmpty()) vm.importSharedBatch(uris)
+        }
+    val launchPhotoPicker = {
+        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
     val imagePermissions = screenshotPermissions()
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 320.dp),
@@ -89,6 +99,7 @@ fun DeckScreen(
                 PermissionBanner(
                     demoEnabled = state.demoEnabled,
                     onGrant = { permission.launch(imagePermissions) },
+                    onPickPhotos = launchPhotoPicker,
                 )
             }
         }
@@ -266,8 +277,9 @@ private fun IndexingBanner(done: Int, total: Int) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PermissionBanner(demoEnabled: Boolean, onGrant: () -> Unit) {
+private fun PermissionBanner(demoEnabled: Boolean, onGrant: () -> Unit, onPickPhotos: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -286,8 +298,16 @@ private fun PermissionBanner(demoEnabled: Boolean, onGrant: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_index_screenshots))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(onClick = onGrant, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.action_index_screenshots))
+                }
+                OutlinedButton(onClick = onPickPhotos, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.action_pick_screenshots))
+                }
             }
         }
     }

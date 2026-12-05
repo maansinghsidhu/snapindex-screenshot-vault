@@ -83,6 +83,7 @@
     <string name="banner_access_needed">AKSES TANGKAPAN LAYAR DIPERLUKAN</string>
     <string name="banner_permission_body">Berikan akses Tangkapan Layar untuk mengindeks folder Screenshots asli Anda — galeri kamera tetap tidak tersentuh dan tidak ada yang keluar dari ponsel Anda.</string>
     <string name="action_index_screenshots">Indeks tangkapan layar saya</string>
+    <string name="action_pick_screenshots">Pilih lewat Pemilih Foto</string>
     <string name="empty_deck_title_filtered">Tidak ada kartu yang cocok</string>
     <string name="empty_deck_title_clear">Dek indeks Anda bersih</string>
     <string name="empty_deck_no_query_match_format">Tidak ada tangkapan layar terindeks yang cocok dengan “%1$s”.</string>

@@ -83,6 +83,7 @@
     <string name="banner_access_needed">SCREENSHOTS ACCESS NEEDED</string>
     <string name="banner_permission_body">Grant Screenshots access to index your real Screenshots folder — camera roll stays untouched and nothing leaves your phone.</string>
     <string name="action_index_screenshots">Index my screenshots</string>
+    <string name="action_pick_screenshots">Pick via Photo Picker</string>
     <string name="empty_deck_title_filtered">No matching cards</string>
     <string name="empty_deck_title_clear">Your index deck is clear</string>
     <string name="empty_deck_no_query_match_format">No indexed screenshots matched “%1$s”.</string>

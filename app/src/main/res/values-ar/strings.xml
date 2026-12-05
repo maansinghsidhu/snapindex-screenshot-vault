@@ -83,6 +83,7 @@
     <string name="banner_access_needed">مطلوب إذن الوصول إلى لقطات الشاشة</string>
     <string name="banner_permission_body">امنح إذن الوصول إلى لقطات الشاشة لفهرسة مجلد Screenshots الحقيقي — تبقى صور الكاميرا دون مساس ولا يغادر شيء هاتفك.</string>
     <string name="action_index_screenshots">فهرسة لقطات الشاشة</string>
+    <string name="action_pick_screenshots">اختر من منتقي الصور</string>
     <string name="empty_deck_title_filtered">لا توجد بطاقات مطابقة</string>
     <string name="empty_deck_title_clear">مجموعة الفهرس فارغة</string>
     <string name="empty_deck_no_query_match_format">لم تطابق أي لقطة شاشة مفهرسة “%1$s”.</string>
